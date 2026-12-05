@@ -349,8 +349,11 @@ const sceneHuang: SceneFn = (x, y, w, h) => {
     rect(fx - 4, dy - 4, 9, 5, witness ? [20, 60, 90] : (i % 2 ? [30, 34, 52] : [52, 30, 30]));
     rect(fx - 1, dy - (witness ? 15 : 12), 2, witness ? 7 : 4, [200, 200, 200]); // microphone stems
     if (witness) {
-      rect(fx - 16, dy + 6, 32, 5, [240, 236, 224]);
-      text(fx - 14, dy + 7, "HUANG", 1, INK, true);
+      // Nameplate sized to the text: 7px glyphs need a 9px plate, and the
+      // 34px-wide bold "HUANG" needs a 38px plate, or the letters spill
+      // past the plate onto the dark desk front and read half-clipped.
+      rect(fx - 19, dy + 1, 38, 9, [240, 236, 224]);
+      text(fx - 17, dy + 2, "HUANG", 1, INK, true);
     }
   }
   rect(x, y + h - 6, w, 6, [26, 24, 30]);
@@ -818,8 +821,14 @@ function panel(x: number, y: number, w: number, h: number, st: Story,
     frame(x + 3, y + 3, w - 6, sceneH, INK, 1);
   }
   let ty = y + 3 + sceneH + 5;
-  text(x + 6, ty, `${st.reg} - ${st.field}`, 1, RED, true);
-  statusDot(x + w - 12, ty + 3, st.dev);
+  const regLabel = `${st.reg} - ${st.field}`;
+  text(x + 6, ty, regLabel, 1, RED, true);
+  // The status dot sits right of the region line; on the narrow mini panels
+  // the longest label ("N AMERICA - TRANSPORT") reaches it, so drop the dot
+  // to the first headline line when the label leaves no gap.
+  const labelEnd = x + 6 + textW(regLabel, 1) + regLabel.length;
+  const dotY = labelEnd + 6 > x + w - 15 ? ty + 11 + 3 : ty + 3;
+  statusDot(x + w - 12, dotY, st.dev);
   ty += 11;
   const headChars = Math.floor((w - 12) / (headScale * 7));
   for (const ln of wrap(st.head, headChars)) {
