@@ -294,6 +294,12 @@ function drawText(x: number, y: number, text: string, scale: number, c: RGB): vo
     cx += 6 * scale;
   }
 }
+// Faux-bold: every glyph drawn twice, 1 unit apart — heavier strokes for
+// the small ledger type, which must stay readable scaled down to ~300 px.
+function drawTextBold(x: number, y: number, text: string, scale: number, c: RGB): void {
+  drawText(x, y, text, scale, c);
+  drawText(x + scale, y, text, scale, c);
+}
 function wrapText(text: string, maxW: number, scale: number, maxLines: number): string[] {
   const words = normalize(text)
     .split(" ")
@@ -535,6 +541,18 @@ function sceneKyiv(x: number, y: number, w: number, h: number): void {
   for (let i = 0; i < 24; i++) {
     fillRect(x + 2 + rng() * (w - 4), y + 2 + rng() * h * 0.45, 1, 1, [220, 220, 200]);
   }
+  // Crescent moon, upper right — a second light source in the sky.
+  circle(x + w * 0.88, y + 12, 7, [240, 230, 180]);
+  circle(x + w * 0.88 + 3, y + 10, 6, [22, 35, 61]);
+  circle(x + w * 0.88, y + 12, 10, [240, 230, 180], false);
+  // Far skyline, paler and lower — depth behind the main row.
+  for (let i = 0; i < 9; i++) {
+    const fh = h * (0.08 + rng() * 0.1);
+    fillRect(x + (i * w) / 9 + w / 18, y + h * 0.74 - fh, w / 9 - 3, fh, [30, 46, 76]);
+    for (let wy = 3; wy < fh - 3; wy += 6) {
+      if (rng() < 0.3) fillRect(x + (i * w) / 9 + w / 18 + 3, y + h * 0.74 - fh + wy, 2, 2, [200, 170, 100]);
+    }
+  }
   const base = y + h * 0.74;
   const n = 7;
   const bw = w / n;
@@ -548,12 +566,43 @@ function sceneKyiv(x: number, y: number, w: number, h: number): void {
     }
   }
   fillRect(x, base, w, y + h - base, [10, 14, 24]);
+  // Street level: lamps and a car with headlights on the dark road.
+  for (const lx of [0.14, 0.58, 0.86]) {
+    const px = x + w * lx;
+    line(px, base + 2, px, base + 12, [40, 40, 45], 1);
+    circle(px, base + 1, 2, [255, 210, 120]);
+  }
+  const carX = x + w * 0.3;
+  fillRect(carX, base + 8, 22, 5, [50, 55, 65]);
+  fillRect(carX + 4, base + 4, 12, 4, [50, 55, 65]);
+  circle(carX + 5, base + 13, 2, INK);
+  circle(carX + 17, base + 13, 2, INK);
+  fillRect(carX + 22, base + 9, 2, 2, [255, 230, 150]);
   arcDots(x + w * 0.18, y + 2, x + w * 0.24, y + h * 0.3, x + w * 0.3, base - h * 0.26, [255, 220, 150]);
   arcDots(x + w * 0.8, y + 2, x + w * 0.74, y + h * 0.28, x + w * 0.68, base - h * 0.16, [255, 220, 150]);
   burst(x + w * 0.3, base - h * 0.26, Math.max(8, h * 0.1), [255, 170, 40]);
   burst(x + w * 0.68, base - h * 0.16, Math.max(6, h * 0.08), [255, 120, 30]);
   circle(x + w * 0.3, base - h * 0.36, 5, [90, 90, 100]);
   circle(x + w * 0.68, base - h * 0.25, 4, [90, 90, 100]);
+  // Smoke plumes rising from the two strike sites.
+  const plume = (px: number, py: number): void => {
+    circle(px, py - 6, 4, [110, 110, 118]);
+    circle(px + 2, py - 13, 5, [130, 130, 136]);
+    circle(px - 1, py - 20, 6, [150, 150, 154]);
+  };
+  plume(x + w * 0.3, base - h * 0.26);
+  plume(x + w * 0.68, base - h * 0.16);
+  // Embers drifting down around the strikes.
+  for (let i = 0; i < 12; i++) {
+    const ex = x + w * (0.22 + rng() * 0.56);
+    const ey = base - h * (0.1 + rng() * 0.3);
+    fillRect(ex, ey, 2, 2, i % 3 ? [255, 150, 50] : [255, 200, 90]);
+  }
+  // Distant fires glowing on the horizon, left and right.
+  burst(x + w * 0.05, base - 2, 3, [255, 140, 40]);
+  burst(x + w * 0.95, base - 2, 3, [255, 140, 40]);
+  // Air-defence tracer rising from the ground.
+  arcDots(x + w * 0.5, base, x + w * 0.54, y + h * 0.45, x + w * 0.58, y + h * 0.12, [255, 255, 255]);
 }
 
 function sceneHuang(x: number, y: number, w: number, h: number): void {
@@ -563,6 +612,15 @@ function sceneHuang(x: number, y: number, w: number, h: number): void {
   for (let i = 1; i < 12; i++) {
     line(x + (i * w) / 12, y + 14, x + (i * w) / 12, y + h * 0.38, [88, 64, 42], 1);
   }
+  // Senate seal on the wall, centred above the bench.
+  const sealX = x + w * 0.5;
+  const sealY = y + 26;
+  circle(sealX, sealY, 7, [31, 60, 140]);
+  circle(sealX, sealY, 5, [210, 180, 90], false);
+  star(sealX, sealY, 3, [240, 230, 200]);
+  // Wall sconce, right — a warm lamp on the wood wall.
+  fillRect(x + w - 22, y + 22, 6, 3, [90, 64, 42]);
+  circle(x + w - 19, y + 19, 4, [255, 210, 120]);
   const bw = textW("SENATE HEARING", 1) + 12;
   fillRect(x + (w - bw) / 2, y + 3, bw, 11, INK);
   drawText(x + (w - bw) / 2 + 6, y + 5, "SENATE HEARING", 1, PAPER);
@@ -589,11 +647,29 @@ function sceneHuang(x: number, y: number, w: number, h: number): void {
     circle(sx, benchY - 8, 5, SKIN);
     fillRect(sx - 8, benchY - 3, 16, 6, suits[i]);
   }
+  // Name cards on the bench front, one per senator, and a shadow under it.
+  for (let i = 0; i < 5; i++) {
+    const sx = x + w * (0.13 + i * 0.185);
+    fillRect(sx - 6, benchY + 2, 12, 4, [240, 235, 220]);
+  }
+  fillRect(x + 6, benchY + h * 0.1, w - 12, 3, [58, 40, 25]);
   // Witness table and seated witness.
   const tableY = y + h * 0.64;
   fillRect(x + w * 0.26, tableY, w * 0.48, h * 0.13, [90, 61, 38]);
   circle(x + w * 0.5, tableY - 7, 6, SKIN);
   fillRect(x + w * 0.5 - 10, tableY - 1, 20, 5, INK);
+  // Tie, arms resting on the table, papers, water glass, microphones.
+  tri(x + w * 0.5 - 2, tableY - 1, x + w * 0.5 + 2, tableY - 1, x + w * 0.5, tableY + 6, [120, 30, 30]);
+  line(x + w * 0.5 - 12, tableY, x + w * 0.5 - 16, tableY + 8, INK, 2);
+  line(x + w * 0.5 + 12, tableY, x + w * 0.5 + 16, tableY + 8, INK, 2);
+  fillRect(x + w * 0.3, tableY + 2, 14, 6, [245, 242, 232]);
+  line(x + w * 0.3 + 2, tableY + 4, x + w * 0.3 + 12, tableY + 4, [150, 145, 130], 1);
+  fillRect(x + w * 0.58, tableY + 1, 6, 8, [200, 220, 230]);
+  fillRect(x + w * 0.58, tableY + 1, 6, 2, [240, 245, 250]);
+  line(x + w * 0.44, tableY - 10, x + w * 0.44, tableY, [40, 40, 40], 1);
+  circle(x + w * 0.44, tableY - 11, 2, INK);
+  line(x + w * 0.56, tableY - 10, x + w * 0.56, tableY, [40, 40, 40], 1);
+  circle(x + w * 0.56, tableY - 11, 2, INK);
   // HUANG nameplate: a full card standing on the table, its bottom edge
   // clear above the table top — never straddling the desk line (v2 fix).
   // Placed left of the witness so it never covers his face.
@@ -609,6 +685,22 @@ function sceneHuang(x: number, y: number, w: number, h: number): void {
   // NVDA plate on the table front, right side.
   fillRect(x + w * 0.64, tableY + 3, 30, 9, INK);
   drawText(x + w * 0.64 + 3, tableY + 4, "NVDA", 1, [120, 200, 255]);
+  // Press row in the foreground: heads, shoulders, and a tripod camera.
+  const floorY = y + h * 0.82;
+  fillRect(x, floorY - 2, w, 2, [200, 170, 110]);
+  const pressX = [0.08, 0.22, 0.36, 0.62, 0.76];
+  for (const fx of pressX) {
+    const px = x + w * fx;
+    circle(px, floorY + 8, 5, [40, 32, 26]);
+    fillRect(px - 8, floorY + 13, 16, y + h - (floorY + 13), [40, 32, 26]);
+  }
+  // Tripod camera, right.
+  const camX = x + w * 0.9;
+  line(camX - 6, floorY + 18, camX, floorY + 6, [30, 30, 30], 1);
+  line(camX + 6, floorY + 18, camX, floorY + 6, [30, 30, 30], 1);
+  line(camX, floorY + 18, camX, floorY + 6, [30, 30, 30], 1);
+  fillRect(camX - 6, floorY - 2, 12, 8, INK);
+  circle(camX + 7, floorY + 2, 3, [60, 60, 60]);
 }
 
 function sceneBtc(x: number, y: number, w: number, h: number): void {
@@ -1142,7 +1234,7 @@ function drawCheckPanel(x: number, y: number, w: number, h: number): void {
 }
 
 function drawLedger(x: number, y: number, w: number, h: number): void {
-  drawText(x, y, "THE DAY IN BRIEF - 30 MORE STORIES, SOURCE + STATUS ON EACH", 1.5, INK);
+  drawTextBold(x, y, "THE DAY IN BRIEF - 30 MORE STORIES, SOURCE + STATUS ON EACH", 1.5, INK);
   fillRect(x, y + 13, w, 1, INK);
   const cols = 5;
   const colW = (w - (cols - 1) * G) / cols;
@@ -1150,13 +1242,15 @@ function drawLedger(x: number, y: number, w: number, h: number): void {
     const col = i % cols;
     const row = Math.floor(i / cols);
     const ix = x + col * (colW + G);
-    const iy = y + 18 + row * 26;
+    const iy = y + 18 + row * 28;
     const it = LEDGER[i];
     // Headlines are shortened to fit one line (<=32 chars at this width);
     // the source line sits a full line below, so rows never collide.
-    drawText(ix, iy, it.headline, 1, INK);
+    // Bold headlines + darker source + wider row pitch: the ledger must
+    // stay legible scaled down to ~300 px (L1 gap 2).
+    drawTextBold(ix, iy, it.headline, 1, INK);
     const src = `${it.region} - ${it.source} - ${it.status === "C" ? "CONFIRMED" : "DEVELOPING"}`;
-    drawText(ix, iy + 11, src, 1, FAINT);
+    drawText(ix, iy + 12, src, 1, GREY);
   }
 }
 
@@ -1192,8 +1286,9 @@ function drawPage(): void {
   drawMapPanel(M, 718, midW[0], 104);
   drawTimelinePanel(midX[1], 718, midW[1], 104);
   drawCheckPanel(midX[2], 718, midW[2], 104);
-  // Ledger + footer tally.
-  drawLedger(M, 828, CW, 170);
+  // Ledger + footer tally (ledger starts 3 px higher: the wider 28 px
+  // row pitch needs the room so the last source line clears the tally).
+  drawLedger(M, 825, CW, 170);
   const tallyStr = TALLY_ORDER.map((r) => `${r} ${TALLY.get(r) ?? 0}`).join(" - ") + " - TOTAL 44";
   drawText((W - textW(tallyStr, 1)) / 2, 1004, tallyStr, 1, INK);
 }
