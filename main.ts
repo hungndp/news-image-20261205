@@ -373,7 +373,7 @@ const DRAWN: Drawn[] = [
     region: "LBN",
     beat: "PROTEST",
     headline: "HEZBOLLAH'S DAY OF RAGE",
-    deck: "FOURTH DAY OF PROTESTS OVER EXPLOSIVES-CASE REFERRAL; ROADS BLOCKED, FIREWORKS AT TROOPS",
+    deck: "ROADS BLOCKED AS SUPPORTERS FIRE FIREWORKS AT TROOPS",
     source: "ALGEMEINER + NNA",
     status: "C",
     scene: "lebanon",
@@ -382,7 +382,7 @@ const DRAWN: Drawn[] = [
     region: "EAS",
     beat: "DIPLOMACY",
     headline: "KIM RETURNS HOME FROM CHINA",
-    deck: "FIRST STATE VISIT ENDS; XI PLEDGE AFTER 3 DAYS IN BEIJING, TIANJIN",
+    deck: "FIRST STATE VISIT ENDS AFTER 3 DAYS IN BEIJING AND TIANJIN",
     source: "AP + KCNA",
     status: "C",
     scene: "kim",
@@ -499,7 +499,7 @@ const LEDGER: LedgerItem[] = [
   { region: "OCE", headline: "JAPAN TO FUND FIJI NAVAL PORT", source: "NIKKEI", status: "C" },
   { region: "SPC", headline: "EUROPA CLIPPER FLYBY EN ROUTE", source: "AP", status: "C" },
   { region: "SPT", headline: "ANDHRA, BARODA REACH SMAT FINAL", source: "CRICBUZZ", status: "C" },
-  { region: "GLO", headline: "WEEK: GOLD +5%, BTC -12%", source: "ANTEVO", status: "C" },
+  { region: "GLO", headline: "WEEK: GOLD +5%, BTC -12% (-15%)", source: "ANTEVO", status: "C" },
 ];
 
 // UTC timeline of first reports, ascending (v2-verified order).
@@ -847,8 +847,13 @@ function sceneJobs(x: number, y: number, w: number, h: number): void {
   drawText(fx - 4, base - fh - 10, "FORECAST +90K", 1, BLUE);
   const ax = x + w * 0.55;
   const aw = w * 0.22;
-  const ah = h * 0.1;
-  fillRect(ax, base + 1, aw, ah, RED);
+  // True scale: the actual print (-6,000) is 6,000/90,000 = 1/15 of the
+  // +90K forecast, so its bar is 1/15 of the forecast bar's height — a
+  // ~1 px sliver below the axis (negative, so it hangs below it).
+  const ah = Math.max(1, Math.round(fh * 6000 / 90000));
+  // Snap to a whole output row so the 1 px sliver renders solid red
+  // instead of a pale 2-row blend from the 2x downsample.
+  fillRect(ax, Math.floor(base) + 1, aw, ah, RED);
   drawText(ax - 4, base + ah + 4, "ACTUAL -6,000", 1, RED);
   drawText(x + w - 6 - textW("4.0% UNEMP.", 1), y + 4, "4.0% UNEMP.", 1, INK);
 }
