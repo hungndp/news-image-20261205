@@ -553,74 +553,77 @@ function fallenKing(kx: number, ky: number): void {
 }
 
 // ------------------------------------------------------------------- font
-// Hand-drawn 5x7 bitmap font, one entry per glyph, rows top to bottom.
-const FONT: Record<string, string[]> = {
-  A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
-  B: ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
-  C: [".####", "#....", "#....", "#....", "#....", "#....", ".####"],
-  D: ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
-  E: ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
-  F: ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
-  G: [".####", "#....", "#....", "#.###", "#...#", "#...#", ".###."],
-  H: ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
-  I: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
-  J: ["..###", "...#.", "...#.", "...#.", "...#.", "#..#.", ".##.."],
-  K: ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
-  L: ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
-  M: ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
-  N: ["#...#", "#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#"],
-  O: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
-  P: ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
-  Q: [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"],
-  R: ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
-  S: [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
-  T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
-  U: ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
-  V: ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
-  W: ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
-  X: ["#...#", ".#.#.", "..#..", "..#..", ".#.#.", "#...#", "#...#"],
-  Y: ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."],
-  Z: ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"],
-  "0": [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."],
-  "1": ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", "#####"],
-  "2": [".###.", "#...#", "....#", "..##.", ".#...", "#....", "#####"],
-  "3": ["####.", "....#", "....#", ".###.", "....#", "....#", "####."],
-  "4": ["...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."],
-  "5": ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."],
-  "6": [".###.", "#....", "#....", "####.", "#...#", "#...#", ".###."],
-  "7": ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
-  "8": [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."],
-  "9": [".###.", "#...#", "#...#", ".####", "....#", "....#", ".###."],
-  " ": [".....", ".....", ".....", ".....", ".....", ".....", "....."],
-  ".": [".....", ".....", ".....", ".....", ".....", ".....", "..#.."],
-  ",": [".....", ".....", ".....", ".....", "..#..", "..#..", ".#..."],
-  "'": ["..#..", "..#..", ".#...", ".....", ".....", ".....", "....."],
-  "-": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
-  "+": [".....", "..#..", "..#..", "#####", "..#..", "..#..", "....."],
-  "/": ["....#", "....#", "...#.", "..#..", ".#...", "#....", "#...."],
-  ":": [".....", "..#..", "..#..", ".....", "..#..", "..#..", "....."],
-  ";": [".....", "..#..", "..#..", ".....", "..#..", "..#..", ".#..."],
-  "(": ["...##", "..#..", ".#...", ".#...", ".#...", "..#..", "...##"],
-  ")": [".##..", "..#..", "..#..", "...#.", "...#.", "..#..", ".##.."],
-  "%": ["##..#", "##.#.", "....#", "...#.", "..#..", ".#...", "#..##"],
-  "$": ["..#..", ".####", "#.#..", ".###.", "..#.#", "####.", "..#.."],
-  "!": ["..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.."],
-  "?": [".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."],
-  "&": [".##..", "#..#.", "#.#..", ".#...", "#.#.#", "#..#.", ".##.#"],
-  "=": [".....", ".....", "#####", ".....", "#####", ".....", "....."],
-  "*": [".....", "#.#.#", ".###.", "#####", ".###.", "#.#.#", "....."],
+// Hand-drawn 5x7 bitmap font: each glyph is 7 rows of 5-bit masks, bit 4 =
+// the leftmost column, so a row ".###." becomes the number 14. Rows run
+// top to bottom; text() tests one bit per pixel.
+const FONT: Record<string, number[]> = {
+  A: [14, 17, 17, 31, 17, 17, 17],
+  B: [30, 17, 17, 30, 17, 17, 30],
+  C: [15, 16, 16, 16, 16, 16, 15],
+  D: [30, 17, 17, 17, 17, 17, 30],
+  E: [31, 16, 16, 30, 16, 16, 31],
+  F: [31, 16, 16, 30, 16, 16, 16],
+  G: [15, 16, 16, 23, 17, 17, 14],
+  H: [17, 17, 17, 31, 17, 17, 17],
+  I: [31, 4, 4, 4, 4, 4, 31],
+  J: [7, 2, 2, 2, 2, 18, 12],
+  K: [17, 18, 20, 24, 20, 18, 17],
+  L: [16, 16, 16, 16, 16, 16, 31],
+  M: [17, 27, 21, 21, 17, 17, 17],
+  N: [17, 17, 25, 21, 19, 17, 17],
+  O: [14, 17, 17, 17, 17, 17, 14],
+  P: [30, 17, 17, 30, 16, 16, 16],
+  Q: [14, 17, 17, 17, 21, 18, 13],
+  R: [30, 17, 17, 30, 20, 18, 17],
+  S: [15, 16, 16, 14, 1, 1, 30],
+  T: [31, 4, 4, 4, 4, 4, 4],
+  U: [17, 17, 17, 17, 17, 17, 14],
+  V: [17, 17, 17, 17, 17, 10, 4],
+  W: [17, 17, 17, 21, 21, 27, 17],
+  X: [17, 10, 4, 4, 10, 17, 17],
+  Y: [17, 17, 10, 4, 4, 4, 4],
+  Z: [31, 1, 2, 4, 8, 16, 31],
+  "0": [14, 17, 19, 21, 25, 17, 14],
+  "1": [4, 12, 4, 4, 4, 4, 31],
+  "2": [14, 17, 1, 6, 8, 16, 31],
+  "3": [30, 1, 1, 14, 1, 1, 30],
+  "4": [2, 6, 10, 18, 31, 2, 2],
+  "5": [31, 16, 30, 1, 1, 17, 14],
+  "6": [14, 16, 16, 30, 17, 17, 14],
+  "7": [31, 1, 2, 4, 8, 8, 8],
+  "8": [14, 17, 17, 14, 17, 17, 14],
+  "9": [14, 17, 17, 15, 1, 1, 14],
+  " ": [0, 0, 0, 0, 0, 0, 0],
+  ".": [0, 0, 0, 0, 0, 0, 4],
+  ",": [0, 0, 0, 0, 4, 4, 8],
+  "'": [4, 4, 8, 0, 0, 0, 0],
+  "-": [0, 0, 0, 31, 0, 0, 0],
+  "+": [0, 4, 4, 31, 4, 4, 0],
+  "/": [1, 1, 2, 4, 8, 16, 16],
+  ":": [0, 4, 4, 0, 4, 4, 0],
+  ";": [0, 4, 4, 0, 4, 4, 8],
+  "(": [3, 4, 8, 8, 8, 4, 3],
+  ")": [12, 4, 4, 2, 2, 4, 12],
+  "%": [25, 26, 1, 2, 4, 8, 19],
+  "$": [4, 15, 20, 14, 5, 30, 4],
+  "!": [4, 4, 4, 4, 4, 0, 4],
+  "?": [14, 17, 1, 2, 4, 0, 4],
+  "&": [12, 18, 20, 8, 21, 18, 13],
+  "=": [0, 0, 31, 0, 31, 0, 0],
+  "*": [0, 21, 14, 31, 14, 21, 0],
 };
 
 function textW(s: string, scale: number): number { return s.length * 6 * scale - scale; }
 
 // Draw text with its top-left at (x, y). scale = glyph pixel size.
+// A glyph row is a 5-bit mask, bit 4 the leftmost column.
 function text(x: number, y: number, s: string, scale: number, c: RGB, bold = false): void {
   let cx = x;
   for (const chRaw of s.toUpperCase()) {
     const g = FONT[chRaw] ?? FONT["?"];
     for (let r = 0; r < 7; r++)
       for (let col = 0; col < 5; col++)
-        if (g[r][col] === "#") {
+        if ((g[r] >> (4 - col)) & 1) {
           rect(cx + col * scale, y + r * scale, scale, scale, c);
           if (bold) rect(cx + col * scale + scale, y + r * scale, scale, scale, c);
         }
@@ -883,19 +886,22 @@ const sceneChess: SceneFn = (x, y, w, h) => {
 
 // ------------------------------------------------------------- world map
 // Continents as ellipse blobs on a 100x44 equirectangular dot grid.
-const BLOBS: [number, number, number, number][] = [
-  [16, 9, 13, 5], [14, 14, 8, 3], [16, 17, 4, 2], // North America
-  [36, 5, 4, 2.5], // Greenland
-  [29, 25, 5, 4], [29, 31, 3.5, 5], // South America
-  [51, 8, 6, 3.5], [49, 12, 4, 2.5], // Europe
-  [53, 19, 8, 4], [53, 26, 6, 5], [62, 29, 1.2, 3], // Africa + Madagascar
-  [74, 8, 20, 4], [74, 14, 14, 4], [60, 16, 4, 3], [68, 18, 3, 3.5], // Asia, Arabia, India
-  [79, 20, 3, 3], [92, 12, 2, 3], [82, 24, 7, 1.2], // SE Asia, Japan, Indonesia
-  [88, 30, 6, 3], [97, 35, 1, 2], // Australia, New Zealand
+// Flat [cx, cy, rx, ry] quads, four numbers per blob, in reading order:
+// North America, Greenland, South America, Europe, Africa + Madagascar,
+// Asia + Arabia + India, SE Asia + Japan + Indonesia, Australia + NZ.
+const BLOBS: number[] = [
+  16, 9, 13, 5, 14, 14, 8, 3, 16, 17, 4, 2,
+  36, 5, 4, 2.5,
+  29, 25, 5, 4, 29, 31, 3.5, 5,
+  51, 8, 6, 3.5, 49, 12, 4, 2.5,
+  53, 19, 8, 4, 53, 26, 6, 5, 62, 29, 1.2, 3,
+  74, 8, 20, 4, 74, 14, 14, 4, 60, 16, 4, 3, 68, 18, 3, 3.5,
+  79, 20, 3, 3, 92, 12, 2, 3, 82, 24, 7, 1.2,
+  88, 30, 6, 3, 97, 35, 1, 2,
 ];
 function landAt(col: number, row: number): boolean {
-  for (const [cx, cy, rx, ry] of BLOBS) {
-    const dx = (col - cx) / rx, dy = (row - cy) / ry;
+  for (let i = 0; i < BLOBS.length; i += 4) {
+    const dx = (col - BLOBS[i]) / BLOBS[i + 2], dy = (row - BLOBS[i + 1]) / BLOBS[i + 3];
     if (dx * dx + dy * dy <= 1) return true;
   }
   return false;
@@ -966,39 +972,43 @@ const MINIS: Story[] = [
     src: "CHESS.COM", dev: false, scene: sceneChess },
 ];
 
-// Grid ledger: [region, headline, source, developing?]
-const GRID: [string, string, string, boolean][] = [
-  ["E EUROPE", "KYIV MOURNS 33 DEAD IN 3 DAYS", "SITU.NEWS", true],
-  ["EUROPE", "RUSSIA SUMMONS UK + FRENCH ENVOYS", "REUTERS", false],
-  ["EUROPE", "SARKOZY 5-YEAR TERM UPHELD", "AP", false],
-  ["EUROPE", "WMO: EL NINO MAY RUN INTO 2027", "WMO", false],
-  ["EUROPE", "FRANCE MOVES 2030 ALPS VENUES", "AP", true],
-  ["M EAST", "EISENKOT TASKED TO FORM GOVERNMENT", "AP", false],
-  ["EUROPE", "POPE CONDEMNS CHURCH ATTACKS", "VATICAN", false],
-  ["M EAST", "ISRAEL KILLS 6 IN SYRIA BUFFER ZONE", "IDF", true],
-  ["M EAST", "UNRWA FIRES 70 GAZA STAFF", "UNRWA", false],
-  ["AFRICA", "BOKO HARAM ATTACK KILLS 9 IN NIGERIA", "AP", false],
-  ["AFRICA", "SUDAN NUBA TRIBES SIGN PEACE PACT", "AP", false],
-  ["AFRICA", "UN SEEKS $2.8BN FOR HORN HUNGER", "UN", false],
-  ["S ASIA", "INDIA PASSES WOMEN'S QUOTA 177-65", "EDEX LIVE", false],
-  ["S ASIA", "ADB: $350M FOR BANGLADESH SCHOOLS", "ADB", false],
-  ["S ASIA", "NEPAL FLOODS: 2,700 STILL DISPLACED", "IOM", false],
-  ["SE ASIA", "PAPUA RIOTS KILL 62, THOUSANDS FLEE", "POLICE", false],
-  ["SE ASIA", "DUTERTE FACES IMPEACHMENT TRIAL", "HARUDA", true],
-  ["E ASIA", "DEEPSEEK LIMITS OPEN MODEL RELEASES", "REUTERS", false],
-  ["LEBANON", "GRENADE WOUNDS LEBANESE SOLDIERS", "AL JAZEERA", false],
-  ["N AMERICA", "COURT LETS FORT HOOD EXECUTION GO ON", "AP", false],
-  ["N AMERICA", "TRUMP OFFERS DANA WHITE PRESS JOB", "AP", true],
-  ["N AMERICA", "SCHUMER RE-ELECTED 38-12", "AP", false],
-  ["N AMERICA", "COLOM WINS MISSISSIPPI SENATE SEAT", "AP", false],
-  ["N AMERICA", "BOLTON GETS 6 MONTHS IN PRISON", "AP", false],
-  ["S AMERICA", "BRAZIL COURT REVIEWS BOLSONARO LAW", "AP", true],
-  ["S AMERICA", "EL SALVADOR MASS TRIAL OF 500", "AP", false],
-  ["OCEANIA", "JAPAN TO FUND FIJI NAVAL PORT", "NIKKEI", false],
-  ["SPACE", "EUROPA CLIPPER FLYBY EN ROUTE", "AP", false],
-  ["SPORT", "ANDHRA, BARODA REACH SMAT FINAL", "CRICBUZZ", false],
-  ["GLOBAL", "WEEK: GOLD +5%, BTC -12%", "ANTEVO", false],
-];
+// Grid ledger: one story per line, fields split by |, a trailing *
+// marks a developing story. Parsed below into the [reg, head, src, dev]
+// tuples the tally and the ledger renderer consume.
+const GRID_SRC = `E EUROPE|KYIV MOURNS 33 DEAD IN 3 DAYS|SITU.NEWS|*
+EUROPE|RUSSIA SUMMONS UK + FRENCH ENVOYS|REUTERS|
+EUROPE|SARKOZY 5-YEAR TERM UPHELD|AP|
+EUROPE|WMO: EL NINO MAY RUN INTO 2027|WMO|
+EUROPE|FRANCE MOVES 2030 ALPS VENUES|AP|*
+M EAST|EISENKOT TASKED TO FORM GOVERNMENT|AP|
+EUROPE|POPE CONDEMNS CHURCH ATTACKS|VATICAN|
+M EAST|ISRAEL KILLS 6 IN SYRIA BUFFER ZONE|IDF|*
+M EAST|UNRWA FIRES 70 GAZA STAFF|UNRWA|
+AFRICA|BOKO HARAM ATTACK KILLS 9 IN NIGERIA|AP|
+AFRICA|SUDAN NUBA TRIBES SIGN PEACE PACT|AP|
+AFRICA|UN SEEKS $2.8BN FOR HORN HUNGER|UN|
+S ASIA|INDIA PASSES WOMEN'S QUOTA 177-65|EDEX LIVE|
+S ASIA|ADB: $350M FOR BANGLADESH SCHOOLS|ADB|
+S ASIA|NEPAL FLOODS: 2,700 STILL DISPLACED|IOM|
+SE ASIA|PAPUA RIOTS KILL 62, THOUSANDS FLEE|POLICE|
+SE ASIA|DUTERTE FACES IMPEACHMENT TRIAL|HARUDA|*
+E ASIA|DEEPSEEK LIMITS OPEN MODEL RELEASES|REUTERS|
+LEBANON|GRENADE WOUNDS LEBANESE SOLDIERS|AL JAZEERA|
+N AMERICA|COURT LETS FORT HOOD EXECUTION GO ON|AP|
+N AMERICA|TRUMP OFFERS DANA WHITE PRESS JOB|AP|*
+N AMERICA|SCHUMER RE-ELECTED 38-12|AP|
+N AMERICA|COLOM WINS MISSISSIPPI SENATE SEAT|AP|
+N AMERICA|BOLTON GETS 6 MONTHS IN PRISON|AP|
+S AMERICA|BRAZIL COURT REVIEWS BOLSONARO LAW|AP|*
+S AMERICA|EL SALVADOR MASS TRIAL OF 500|AP|
+OCEANIA|JAPAN TO FUND FIJI NAVAL PORT|NIKKEI|
+SPACE|EUROPA CLIPPER FLYBY EN ROUTE|AP|
+SPORT|ANDHRA, BARODA REACH SMAT FINAL|CRICBUZZ|
+GLOBAL|WEEK: GOLD +5%, BTC -12%|ANTEVO|`;
+const GRID: [string, string, string, boolean][] = GRID_SRC.trim().split("\n").map((ln) => {
+  const parts = ln.split("|");
+  return [parts[0], parts[1], parts[2], parts[3] === "*"] as [string, string, string, boolean];
+});
 
 const ALL: Story[] = [...HEROES, ...FEATURES_A, ...FEATURES_B, ...MINIS];
 const totalStories = ALL.length + GRID.length;
@@ -1081,24 +1091,14 @@ function furniture(y: number): void {
   // world map
   rect(10, y, 330, boxH, WHITE); frame(10, y, 330, boxH, INK, 1);
   text(16, y + 5, "WHERE - 14 REGIONS PINNED", 1, RED, true);
-  const pins: [number, number][] = [
-    [30, 50], [-77, 39], [34, 31], [35, 33], [116, 40], [-74, 40], [12, 42],
-    [13, 52], [47, 24], [38, 9], [-118, 34], [-80, 28], [6, 46], [178, -18],
-  ];
+  const pins: [number, number][] = "30,50 -77,39 34,31 35,33 116,40 -74,40 12,42 13,52 47,24 38,9 -118,34 -80,28 6,46 178,-18"
+    .split(" ").map((p) => p.split(",").map(Number) as [number, number]);
   drawMap(16, y + 16, 310, pins);
   // UTC timeline
   rect(347, y, 330, boxH, WHITE); frame(347, y, 330, boxH, INK, 1);
   text(353, y + 5, "FIRST REPORTS (UTC)", 1, RED, true);
-  const tl: [string, string][] = [
-    ["00:13", "BITCOIN AT $44,780"],
-    ["00:22", "WSJ: BITCOIN FALLS UNDER $50K"],
-    ["00:37", "GRENADE WOUNDS LEBANESE SOLDIERS"],
-    ["02:21", "UKRAINE DRONE SWARM INTO RUSSIA"],
-    ["07:37", "RUSSIA HITS KYIV POWER SUBSTATIONS"],
-    ["11:25", "RUSSIA INTENSIFIES KYIV STRIKES"],
-    ["13:30", "US JOBS: -6,000 IN NOVEMBER"],
-    ["19:06", "ITALY STRIKE HALTS TRAVEL"],
-  ];
+  const tl: [string, string][] = "00:13|BITCOIN AT $44,780\n00:22|WSJ: BITCOIN FALLS UNDER $50K\n00:37|GRENADE WOUNDS LEBANESE SOLDIERS\n02:21|UKRAINE DRONE SWARM INTO RUSSIA\n07:37|RUSSIA HITS KYIV POWER SUBSTATIONS\n11:25|RUSSIA INTENSIFIES KYIV STRIKES\n13:30|US JOBS: -6,000 IN NOVEMBER\n19:06|ITALY STRIKE HALTS TRAVEL"
+    .split("\n").map((ln) => ln.split("|") as [string, string]);
   let ty = y + 17;
   for (const [t, s] of tl) {
     text(353, ty, t, 1, BLUE, true);
