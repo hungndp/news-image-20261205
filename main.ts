@@ -7,8 +7,13 @@
 //
 // Restructured re-author: page geometry and the grain search live in one
 // CONFIG block; repeated drawing patterns (radial bursts, standing figures,
-// star fields) are named helpers instead of inline loops; the palette is a
-// single table destructured into the names the scenes already use.
+// star fields) are named helpers instead of inline loops; each scene is
+// built from named element helpers (label, band, flagPole, smoke, rain,
+// cityBlock, chip, committee, chartGrid, candleLine, barricade, crowd,
+// armouredTrain, barChart, flagRow, ministry, summons, canopy, picket,
+// parliament, ballotBox, freeway, greenBridge, mountainLion, launchTower,
+// falcon9, chessBoard, knight) instead of inline drawing code; the palette
+// is a single table destructured into the names the scenes already use.
 
 import { deflateSync } from "node:zlib";
 import { writeFileSync, readFileSync, mkdirSync } from "node:fs";
@@ -201,6 +206,352 @@ function starField(x: number, y: number, w: number, h: number, n: number, stepX:
   }
 }
 
+// One-line text label: in-scene captions go through this name so a scene
+// reads as labelled elements rather than raw glyph calls.
+function label(x: number, y: number, s: string, scale: number, c: RGB, bold = false): void {
+  text(x, y, s, scale, c, bold);
+}
+// Solid band pinned to the bottom of a scene rect (ground, floor, sea edge).
+function band(x: number, y: number, w: number, h: number, hh: number, c: RGB): void {
+  rect(x, y + h - hh, w, hh, c);
+}
+// One flag on a pole: pole at (px, y) of height h, flag rect at (fx, y).
+function flagPole(px: number, y: number, h: number, fx: number, fw: number, fh: number, c: RGB, poleC: RGB): void {
+  vline(px, y, h, poleC, 1);
+  rect(fx, y, fw, fh, c);
+}
+// A cluster of smoke puffs: [dx, dy, radius, colour] offsets from (x, y).
+function smoke(x: number, y: number, puffs: [number, number, number, RGB][]): void {
+  for (const [dx, dy, r, c] of puffs) disc(x + dx, y + dy, r, c);
+}
+// Diagonal rain streaks across the top of a scene rect.
+function rain(x: number, y: number, w: number, h: number, n: number, c: RGB): void {
+  for (let i = 0; i < n; i++) {
+    const rx = x + ((i * 41) % w), ry = y + ((i * 17) % Math.floor(h * 0.55));
+    line(rx, ry, rx - 3, ry + 7, c, 1);
+  }
+}
+// Lit windows in a 3-row grid: every third cell stays dark.
+function litWindows(mx: number, my: number, rows: number, cols: number, c: RGB): void {
+  for (let r = 0; r < rows; r++) for (let cix = 0; cix < cols; cix++)
+    if ((r * 3 + cix) % 3 !== 0) rect(mx + 4 + cix * 7, my + 3 + r * 6, 4, 3, c);
+}
+// Missile trail arcing in from the top right of a scene rect.
+function missileTrail(x: number, y: number, w: number, h: number): void {
+  for (let i = 0; i <= 26; i++) {
+    const t = i / 26;
+    const mxp = x + w - 6 - t * (w * 0.52);
+    const myp = y + 3 + t * t * (h * 0.52);
+    rect(Math.round(mxp), Math.round(myp), 2, 2, [255, 226, 160]);
+    if (i % 3 === 0) rect(Math.round(mxp) + 2, Math.round(myp) - 1, 1, 1, [214, 120, 70]);
+  }
+}
+// Two searchlight beams sweeping up from the ground line.
+function searchlights(x: number, y: number, w: number, h: number): void {
+  line(x + Math.floor(w * 0.1), y + h - 14, x + Math.floor(w * 0.34), y + 4, [200, 210, 235], 1);
+  line(x + Math.floor(w * 0.9), y + h - 14, x + Math.floor(w * 0.62), y + 6, [200, 210, 235], 1);
+}
+// Foreground rooftops with chimneys and lit windows.
+function rooftops(x: number, y: number, w: number, h: number): void {
+  rect(x, y + h - 14, w, 14, [20, 18, 28]);
+  rect(x, y + h - 14, w, 1, [70, 60, 70]);
+  rect(x + 8, y + h - 20, 26, 7, [16, 14, 24]); rect(x + 14, y + h - 24, 4, 4, [16, 14, 24]);
+  rect(x + w - 40, y + h - 19, 30, 6, [16, 14, 24]); rect(x + w - 22, y + h - 23, 4, 4, [16, 14, 24]);
+  rect(x + 12, y + h - 17, 3, 2, [240, 196, 92]); rect(x + 20, y + h - 17, 3, 2, [240, 196, 92]);
+  rect(x + w - 34, y + h - 16, 3, 2, [240, 196, 92]);
+}
+// One city block with lit windows and a roof cap.
+function cityBlock(mx: number, my: number, mw: number): void {
+  rect(mx, my, mw, 20, [24, 22, 34]);
+  litWindows(mx, my, 3, 9, [240, 196, 92]);
+  rect(mx - 3, my - 3, mw + 6, 3, [16, 15, 24]);
+}
+// A chip with gold pins on all four sides and a label on its face.
+function chip(ccx: number, ccy: number, cw: number, chh: number, s: string): void {
+  rect(ccx, ccy, cw, chh, [30, 120, 160]);
+  for (let i = 0; i < 5; i++) { vline(ccx - 3, ccy + 2 + i * 4, 3, GOLD); vline(ccx + cw, ccy + 2 + i * 4, 3, GOLD); }
+  for (let i = 0; i < 4; i++) { hline(ccx + 3 + i * 5, ccy - 3, 3, GOLD); hline(ccx + 3 + i * 5, ccy + chh, 3, GOLD); }
+  rect(ccx + 4, ccy + 4, cw - 8, chh - 8, [18, 60, 84]);
+  label(ccx + Math.floor(cw / 2) - 8, ccy + Math.floor(chh / 2) - 3, s, 1, [150, 200, 230], true);
+}
+// Circuit traces from the chip to the screen edges.
+function chipTraces(sx: number, sy: number, sw: number, sh: number, ccx: number, ccy: number, cw: number, chh: number): void {
+  line(ccx - 3, ccy + 6, sx + 8, ccy + 6, [70, 130, 170], 1);
+  line(sx + 8, ccy + 6, sx + 8, sy + sh - 4, [70, 130, 170], 1);
+  line(ccx + cw + 3, ccy + 12, sx + sw - 8, ccy + 12, [70, 130, 170], 1);
+  line(sx + sw - 8, ccy + 12, sx + sw - 8, sy + sh - 6, [70, 130, 170], 1);
+}
+// The committee desk with six seated senators; index 2 is the witness,
+// bigger, with a taller microphone and a HUANG nameplate on the desk front.
+// Nameplate sized to the text: 7px glyphs need a 9px plate, and the
+// 34px-wide bold "HUANG" needs a 38px plate, or the letters spill past
+// the plate onto the dark desk front and read half-clipped.
+function committee(x: number, w: number, dy: number): void {
+  rect(x + 6, dy, w - 12, 5, [70, 48, 30]);
+  rect(x + 6, dy + 5, w - 12, 9, [52, 36, 22]);
+  for (let i = 0; i < 6; i++) {
+    const fx = x + 14 + i * Math.floor((w - 28) / 5);
+    const witness = i === 2;
+    disc(fx, dy - 7, witness ? 4 : 3, [226, 196, 168]);
+    rect(fx - 4, dy - 4, 9, 5, witness ? [20, 60, 90] : (i % 2 ? [30, 34, 52] : [52, 30, 30]));
+    rect(fx - 1, dy - (witness ? 15 : 12), 2, witness ? 7 : 4, [200, 200, 200]); // microphone stems
+    if (witness) {
+      rect(fx - 19, dy + 1, 38, 9, [240, 236, 224]);
+      label(fx - 17, dy + 2, "HUANG", 1, INK, true);
+    }
+  }
+}
+// Chart grid: vertical lines every 14px, horizontal every 12px.
+function chartGrid(x: number, y: number, w: number, h: number): void {
+  for (let gx = x + 10; gx < x + w - 6; gx += 14) vline(gx, y + 4, h - 22, [40, 46, 58]);
+  for (let gy = y + 6; gy < y + h - 18; gy += 12) hline(x + 6, gy, w - 12, [40, 46, 58]);
+}
+// A plunging line through fractional points, with a square marker on each.
+function candleLine(x: number, y: number, w: number, h: number, pts: [number, number][], c: RGB): void {
+  for (let i = 0; i < pts.length - 1; i++)
+    line(x + Math.floor(pts[i][0] * w), y + Math.floor(pts[i][1] * (h - 20)), x + Math.floor(pts[i + 1][0] * w), y + Math.floor(pts[i + 1][1] * (h - 20)), c, 2);
+  for (const [fx, fy] of pts) rect(x + Math.floor(fx * w) - 2, y + Math.floor(fy * (h - 20)) - 4, 4, 8, c);
+}
+// Gold bar climbing at the right, with a rising arrow into it.
+function goldBar(gx: number, gy: number): void {
+  rect(gx, gy, 22, 7, GOLD); rect(gx + 3, gy - 6, 16, 6, [226, 178, 74]);
+  line(gx - 16, gy + 8, gx + 2, gy - 4, GOLD, 2);
+  tri(gx + 2, gy - 9, gx + 2, gy + 1, gx + 9, gy - 4, GOLD);
+}
+// Incoming missile from the top left, dotted alternating trail.
+function incomingMissile(x: number, y: number): void {
+  for (let i = 0; i <= 12; i++) rect(x + 6 + i * 4, y + 4 + i * 2, 2, 2, i % 2 ? [255, 150, 90] : [255, 210, 140]);
+}
+// One interceptor arc rising from the ground: a sine hump from
+// (w * start, ground) leftwards by w * span, peaking at h * peak.
+function interceptArc(x: number, y: number, w: number, h: number, start: number, span: number, freq: number, peak: number, steps: number, size: number, c: RGB): void {
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    rect(x + Math.floor(w * start - t * w * span), y + Math.floor(h - 12 - Math.sin(t * freq) * h * peak), size, size, c);
+  }
+}
+// Standing water with reflection streaks across a scene rect.
+function floodWater(x: number, y: number, w: number, h: number): void {
+  rect(x, y + Math.floor(h * 0.52), w, h - Math.floor(h * 0.52), [58, 96, 128]);
+  for (let i = 0; i < 6; i++) hline(x + 4 + i * 18, y + Math.floor(h * 0.58) + (i % 3) * 6, 12, [150, 180, 205], 1);
+}
+// A row of four tents, half-sunk, guy-lines sagging to the waterline.
+function tentRow(x: number, y: number, w: number, h: number): void {
+  for (let i = 0; i < 4; i++) {
+    const tx = x + 8 + i * Math.floor(w * 0.24), ty = y + Math.floor(h * 0.5);
+    tri(tx, ty, tx + 22, ty, tx + 11, ty - 16, i % 2 ? [226, 216, 188] : [200, 186, 150]);
+    line(tx + 11, ty - 16, tx + 2, ty + 6, [120, 110, 88], 1);
+    line(tx + 11, ty - 16, tx + 20, ty + 6, [120, 110, 88], 1);
+    rect(tx + 2, ty, 18, 4, [58, 96, 128]); // waterline across the tent base
+  }
+}
+// One tent collapsed flat, pole poking out of the water.
+function collapsedTent(x: number, y: number, w: number, h: number): void {
+  tri(x + Math.floor(w * 0.62), y + Math.floor(h * 0.62), x + Math.floor(w * 0.86), y + Math.floor(h * 0.62), x + Math.floor(w * 0.74), y + Math.floor(h * 0.56), [150, 140, 116]);
+  line(x + Math.floor(w * 0.74), y + Math.floor(h * 0.56), x + Math.floor(w * 0.7), y + Math.floor(h * 0.42), [90, 80, 64], 2);
+}
+// A figure wading, carrying a bundle overhead.
+function wadingFigure(fx: number, fy: number): void {
+  disc(fx, fy - 12, 3, [226, 196, 168]);
+  rect(fx - 4, fy - 9, 8, 10, [40, 52, 96]);
+  rect(fx - 6, fy - 16, 12, 3, [200, 170, 120]);
+}
+// Lit windows scattered across a dusk street front.
+function streetWindows(x: number, y: number, h: number): void {
+  for (let i = 0; i < 8; i++) rect(x + 10 + i * 14, y + h - 34 + (i % 3) * 4, 3, 3, [240, 196, 92]);
+}
+// A burning tyre barricade: black base, flame tongues, smoke puffs.
+function barricade(bx: number, by: number): void {
+  rect(bx - 18, by, 36, 6, [22, 20, 26]);
+  for (let a = 0; a < 7; a++) line(bx - 12 + a * 4, by - 2, bx - 10 + a * 4, by - 12 - (a % 3) * 3, [255, 150, 60], 1);
+  smoke(bx, by, [[-8, -8, 3, [80, 78, 82]], [6, -10, 4, [96, 92, 96]], [12, -6, 2, [70, 68, 72]]]);
+}
+// A crowd of seven, every other one waving a yellow flag.
+function crowd(x: number, w: number, by: number): void {
+  for (let i = 0; i < 7; i++) {
+    const fx = x + 8 + i * Math.floor((w - 16) / 6);
+    person(fx, by, i % 2 ? [60, 60, 60] : [120, 40, 40]);
+    if (i % 2 === 0) { vline(fx + 5, by - 22, 14, [190, 190, 180], 1); rect(fx + 6, by - 22, 11, 7, [240, 210, 40]); }
+  }
+}
+// The armoured train on its bridge, centre: deck, posts, car, windows.
+function armouredTrain(x: number, w: number, ty: number): void {
+  hline(x + 4, ty + 10, w - 8, [60, 60, 66], 2);
+  for (let i = 0; i < 6; i++) vline(x + 8 + i * Math.floor((w - 16) / 5), ty + 12, 8, [60, 60, 66], 1);
+  const tw = Math.floor(w * 0.62), tx = x + Math.floor((w - tw) / 2);
+  rect(tx, ty - 14, tw, 16, [26, 30, 40]);
+  rect(tx, ty - 14, tw, 3, [52, 58, 72]);
+  for (let i = 0; i < 5; i++) rect(tx + 5 + i * 12, ty - 9, 8, 6, [150, 180, 205]);
+  disc(tx + Math.floor(tw * 0.5), ty - 2, 3, [90, 90, 96]);
+  disc(tx + 8, ty + 2, 3, [20, 20, 24]); disc(tx + tw - 8, ty + 2, 3, [20, 20, 24]);
+}
+// One port crane behind the train, right.
+function portCrane(x: number, y: number, w: number, h: number): void {
+  vline(x + w - 22, y + Math.floor(h * 0.3), Math.floor(h * 0.3), [70, 74, 80], 2);
+  hline(x + w - 30, y + Math.floor(h * 0.3), 16, [70, 74, 80], 2);
+}
+// Bars rising above or falling below a zero line: [xFrac, value, colour].
+function barChart(x: number, w: number, h: number, base: number, bars: [number, number, RGB][]): void {
+  hline(x + 6, base, w - 12, INK, 1);
+  for (const [fx, fv, c] of bars) {
+    const bx = x + Math.floor(fx * w), bh = Math.floor(Math.abs(fv) * h * 0.9);
+    if (fv >= 0) rect(bx, base - bh, 10, bh, c);
+    else rect(bx, base, 10, bh, c);
+  }
+}
+// A forecast arrow overshooting above the last bars, pointing up-right.
+function forecastArrow(x: number, y: number, w: number, h: number): void {
+  line(x + Math.floor(w * 0.6), y + 10, x + w - 8, y + Math.floor(h * 0.3), BLUE, 2);
+  tri(x + w - 8, y + Math.floor(h * 0.3), x + w - 14, y + Math.floor(h * 0.3) - 2, x + w - 14, y + Math.floor(h * 0.3) + 5, BLUE);
+}
+// Three flags on poles: EU blue, white, black — each with its own emblem.
+function flagRow(x: number, y: number, w: number, h: number): void {
+  const flags: RGB[] = [[40, 60, 140], [240, 240, 240], [30, 30, 30]];
+  for (let i = 0; i < 3; i++) {
+    const fx = x + 14 + i * Math.floor(w * 0.2);
+    flagPole(fx, y + 8, Math.floor(h * 0.52), fx + 1, 15, 9, flags[i], [210, 210, 200]);
+    if (i === 0) { disc(fx + 8, y + 12, 2, GOLD); }
+    if (i === 1) { rect(fx + 6, y + 8, 4, 9, RED); }
+    if (i === 2) { rect(fx + 1, y + 11, 15, 3, [200, 40, 40]); rect(fx + 1, y + 14, 15, 3, GOLD); }
+  }
+}
+// A foreign-ministry building with a flag on its roof.
+function ministry(jx: number, jy: number): void {
+  rect(jx, jy + 6, 30, 16, [226, 224, 216]);
+  frame(jx, jy + 6, 30, 16, [120, 118, 108], 1);
+  for (let i = 0; i < 3; i++) vline(jx + 5 + i * 10, jy + 9, 10, [120, 118, 108], 2);
+  rect(jx + 12, jy + 2, 6, 4, [40, 60, 140]);
+  vline(jx + 15, jy - 6, 8, [190, 190, 180], 1);
+  rect(jx + 16, jy - 6, 10, 5, [30, 30, 30]);
+  rect(jx + 16, jy - 3, 10, 2, [200, 40, 40]);
+}
+// A sealed envelope with a red wax seal (the summons).
+function summons(ex: number, ey: number): void {
+  rect(ex, ey, 26, 14, [240, 236, 224]);
+  frame(ex, ey, 26, 14, [120, 118, 108], 1);
+  line(ex + 1, ey + 1, ex + 13, ey + 8, RED, 1);
+  line(ex + 25, ey + 1, ex + 13, ey + 8, RED, 1);
+  disc(ex + 13, ey + 8, 2, RED);
+}
+// Station canopy: a roof slab on five pillars over an empty platform.
+function canopy(x: number, y: number, w: number, h: number): void {
+  rect(x, y + Math.floor(h * 0.18), w, 4, [40, 44, 52]);
+  for (let i = 0; i < 5; i++) vline(x + 8 + i * Math.floor((w - 16) / 4), y + Math.floor(h * 0.18) + 4, Math.floor(h * 0.22), [40, 44, 52], 2);
+}
+// A train standing still, doors shut, no passengers.
+function stillTrain(x: number, w: number, ty: number): void {
+  rect(x + 8, ty, w - 16, 18, [30, 90, 140]);
+  rect(x + 8, ty, w - 16, 4, [200, 200, 200]);
+  for (let i = 0; i < 6; i++) rect(x + 14 + i * 16, ty + 7, 10, 7, [180, 200, 220]);
+  disc(x + 20, ty + 20, 3, [20, 20, 24]); disc(x + w - 20, ty + 20, 3, [20, 20, 24]);
+}
+// Picket line: three figures with placard sticks and a SCIOPERO banner.
+function picket(x: number, w: number, by: number): void {
+  for (let i = 0; i < 3; i++) {
+    const fx = x + Math.floor(w * 0.3) + i * 14;
+    person(fx, by, [120, 40, 40]);
+    vline(fx + 5, by - 14, 10, [190, 190, 180], 1);
+  }
+  rect(x + Math.floor(w * 0.2), by - 16, Math.floor(w * 0.6), 8, [240, 240, 236]);
+  label(x + Math.floor(w * 0.2) + 4, by - 15, "SCIOPERO", 1, RED, true);
+}
+// A grounded plane silhouette, top right.
+function groundedPlane(jx: number, jy: number): void {
+  rect(jx, jy, 22, 3, [24, 28, 40]);
+  tri(jx + 22, jy, jx + 27, jy + 2, jx + 22, jy + 3, [24, 28, 40]);
+}
+// Parliament hall: green-yellow-red bands on the facade, pediment, columns.
+function parliament(cx: number, base: number): void {
+  rect(cx - 42, base - 30, 84, 30, [226, 220, 200]);
+  rect(cx - 42, base - 30, 84, 4, GREEN);
+  rect(cx - 42, base - 26, 84, 4, [240, 200, 40]);
+  rect(cx - 42, base - 22, 84, 4, RED);
+  tri(cx - 30, base - 30, cx + 30, base - 30, cx, base - 40, [210, 204, 188]);
+  for (let i = 0; i < 5; i++) { const px2 = cx - 32 + i * 15; rect(px2, base - 18, 5, 18, [232, 228, 214]); }
+}
+// Ballot box with a raised hand casting a vote.
+function ballotBox(bx: number, by: number): void {
+  rect(bx, by, 20, 14, [40, 60, 120]);
+  rect(bx - 2, by - 3, 24, 3, [30, 48, 96]);
+  rect(bx + 8, by - 10, 4, 7, WHITE);
+  disc(bx - 8, by + 4, 3, [226, 196, 168]);
+  rect(bx - 12, by + 7, 8, 8, [60, 60, 60]);
+}
+// Rising sun over the highlands, left.
+function highlandSun(x: number, y: number, base: number): void {
+  const sx = x + 16, sy = y + 16;
+  disc(sx, sy, 6, [250, 200, 60]);
+  burst(sx, sy, 8, 10, 10, [250, 200, 60]);
+  tri(x + 8, base, x + 30, base, x + 19, base - 12, [120, 140, 90]);
+  tri(x + 24, base, x + 48, base, x + 36, base - 16, [100, 120, 80]);
+}
+// The 101 freeway: asphalt, five stopped cars, a yellow centre line.
+function freeway(x: number, y: number, w: number, h: number, fy: number): void {
+  rect(x, fy, w, h - (fy - y) - 4, [52, 54, 60]);
+  for (let i = 0; i < 5; i++) rect(x + 6 + i * 24, fy + 8, 14, 6, i % 2 ? [200, 60, 50] : [60, 90, 160]);
+  hline(x + 4, fy + 20, w - 8, [240, 200, 60], 1);
+}
+// The vegetated bridge arching over the freeway.
+function greenBridge(x: number, w: number, by: number): void {
+  rect(x + 4, by, w - 8, 10, [90, 130, 70]);
+  rect(x + 4, by + 10, w - 8, 3, [70, 100, 55]);
+  for (let i = 0; i < 8; i++) disc(x + 10 + i * Math.floor((w - 20) / 7), by - 2, 3, [64, 110, 52]);
+}
+// A mountain lion crossing, centre: body, head, ear, legs, tail.
+function mountainLion(lx: number, ly: number): void {
+  rect(lx - 10, ly, 20, 5, [190, 150, 100]);
+  disc(lx + 11, ly - 1, 3, [190, 150, 100]);
+  tri(lx + 9, ly - 4, lx + 12, ly - 4, lx + 11, ly - 7, [190, 150, 100]);
+  rect(lx - 12, ly + 5, 3, 5, [190, 150, 100]); rect(lx + 9, ly + 5, 3, 5, [190, 150, 100]);
+  line(lx - 10, ly + 2, lx - 16, ly - 2, [190, 150, 100], 1);
+}
+// Hills either side of the freeway.
+function hills(x: number, w: number, fy: number): void {
+  tri(x, fy, x + Math.floor(w * 0.3), fy, x + Math.floor(w * 0.15), fy - 14, [110, 140, 85]);
+  tri(x + Math.floor(w * 0.7), fy, x + w, fy, x + Math.floor(w * 0.85), fy - 14, [110, 140, 85]);
+}
+// Launch tower with two cross-arms, left.
+function launchTower(tx: number, y: number, h: number): void {
+  vline(tx, y + Math.floor(h * 0.2), Math.floor(h * 0.6), [90, 94, 100], 3);
+  hline(tx - 6, y + Math.floor(h * 0.24), 14, [90, 94, 100], 2);
+  hline(tx - 6, y + Math.floor(h * 0.42), 14, [90, 94, 100], 2);
+}
+// The Falcon 9 on the pad: white body, red nose cone, band, landing legs.
+function falcon9(rx: number, ry: number, h: number): void {
+  rect(rx, ry, 12, Math.floor(h * 0.52), [226, 228, 232]);
+  tri(rx, ry, rx + 12, ry, rx + 6, ry - 10, [200, 40, 40]);
+  rect(rx, ry + Math.floor(h * 0.2), 12, 4, [40, 40, 46]);
+  rect(rx - 4, ry + Math.floor(h * 0.52) - 8, 4, 8, [120, 124, 130]);
+  rect(rx + 12, ry + Math.floor(h * 0.52) - 8, 4, 8, [120, 124, 130]);
+}
+// Ignition glow + smoke at the base of the rocket.
+function ignition(rx: number, ry: number, h: number): void {
+  disc(rx + 6, ry + Math.floor(h * 0.52) + 4, 5, [255, 200, 90]);
+  disc(rx - 4, ry + Math.floor(h * 0.52) + 8, 4, [200, 200, 205]);
+  disc(rx + 16, ry + Math.floor(h * 0.52) + 10, 5, [210, 210, 215]);
+  disc(rx + 6, ry + Math.floor(h * 0.52) + 12, 3, [180, 180, 188]);
+}
+// Board in perspective: 6x5 checks in a dark frame.
+function chessBoard(bx: number, by: number, bw: number, bh: number): void {
+  for (let r = 0; r < 5; r++) for (let cix = 0; cix < 6; cix++)
+    rect(bx + cix * Math.floor(bw / 6), by + r * Math.floor(bh / 5), Math.floor(bw / 6), Math.floor(bh / 5), (r + cix) % 2 ? [40, 40, 48] : [226, 220, 200]);
+  frame(bx, by, bw, bh, [16, 16, 20], 1);
+}
+// Knight silhouette: base, neck, head, ear, one pale eye.
+function knight(kx: number, ky: number): void {
+  rect(kx - 10, ky - 2, 22, 4, INK); // base
+  rect(kx - 7, ky - 8, 15, 6, INK);
+  tri(kx - 6, ky - 8, kx + 4, ky - 8, kx - 4, ky - 26, INK); // neck
+  tri(kx - 5, ky - 26, kx + 9, ky - 20, kx + 2, ky - 14, INK); // head
+  tri(kx - 3, ky - 27, kx, ky - 31, kx + 2, ky - 25, INK); // ear
+  disc(kx + 2, ky - 20, 1, [226, 220, 200]); // eye
+}
+// A fallen king lying beside the knight.
+function fallenKing(kx: number, ky: number): void {
+  rect(kx + 16, ky - 3, 12, 3, [226, 220, 200]);
+  disc(kx + 20, ky - 6, 3, [226, 220, 200]);
+}
+
 // ------------------------------------------------------------------- font
 // Hand-drawn 5x7 bitmap font, one entry per glyph, rows top to bottom.
 const FONT: Record<string, string[]> = {
@@ -324,33 +675,18 @@ const sceneKyiv: SceneFn = (x, y, w, h) => {
   skyline(x + 2, y + h - 14, w - 4, 7, [38, 36, 58], Math.floor(h * 0.42));
   // a city block, lit windows
   const mw = Math.floor(w * 0.52), mx = x + Math.floor(w * 0.24), my = y + h - 34;
-  rect(mx, my, mw, 20, [24, 22, 34]);
-  for (let r = 0; r < 3; r++) for (let cix = 0; cix < 9; cix++)
-    if ((r * 3 + cix) % 3 !== 0) rect(mx + 4 + cix * 7, my + 3 + r * 6, 4, 3, [240, 196, 92]);
-  rect(mx - 3, my - 3, mw + 6, 3, [16, 15, 24]);
+  cityBlock(mx, my, mw);
   // missile trail arcing in from top right
-  for (let i = 0; i <= 26; i++) {
-    const t = i / 26;
-    const mxp = x + w - 6 - t * (w * 0.52);
-    const myp = y + 3 + t * t * (h * 0.52);
-    rect(Math.round(mxp), Math.round(myp), 2, 2, [255, 226, 160]);
-    if (i % 3 === 0) rect(Math.round(mxp) + 2, Math.round(myp) - 1, 1, 1, [214, 120, 70]);
-  }
+  missileTrail(x, y, w, h);
   disc(x + Math.floor(w * 0.30), y + Math.floor(h * 0.52), 3, [255, 240, 190]);
   // burst + smoke above the rooftops
   const bx = mx + Math.floor(mw * 0.4), by = my - 4;
   burst(bx, by, 12, 9, 6, [255, 170, 60]);
-  disc(bx - 6, by - 8, 4, [96, 92, 96]); disc(bx + 2, by - 11, 5, [110, 106, 110]); disc(bx + 9, by - 7, 3, [88, 84, 88]);
+  smoke(bx, by, [[-6, -8, 4, [96, 92, 96]], [2, -11, 5, [110, 106, 110]], [9, -7, 3, [88, 84, 88]]]);
   // searchlight beams sweeping from the ground
-  line(x + Math.floor(w * 0.1), y + h - 14, x + Math.floor(w * 0.34), y + 4, [200, 210, 235], 1);
-  line(x + Math.floor(w * 0.9), y + h - 14, x + Math.floor(w * 0.62), y + 6, [200, 210, 235], 1);
+  searchlights(x, y, w, h);
   // foreground rooftops with chimneys + lit windows
-  rect(x, y + h - 14, w, 14, [20, 18, 28]);
-  rect(x, y + h - 14, w, 1, [70, 60, 70]);
-  rect(x + 8, y + h - 20, 26, 7, [16, 14, 24]); rect(x + 14, y + h - 24, 4, 4, [16, 14, 24]);
-  rect(x + w - 40, y + h - 19, 30, 6, [16, 14, 24]); rect(x + w - 22, y + h - 23, 4, 4, [16, 14, 24]);
-  rect(x + 12, y + h - 17, 3, 2, [240, 196, 92]); rect(x + 20, y + h - 17, 3, 2, [240, 196, 92]);
-  rect(x + w - 34, y + h - 16, 3, 2, [240, 196, 92]);
+  rooftops(x, y, w, h);
 };
 
 const sceneHuang: SceneFn = (x, y, w, h) => {
@@ -360,64 +696,33 @@ const sceneHuang: SceneFn = (x, y, w, h) => {
   const sh = Math.floor(h * 0.52);
   rect(sx, sy, sw, sh, [14, 20, 34]);
   frame(sx, sy, sw, sh, [150, 170, 200], 1);
-  text(sx + 4, sy + 3, "SENATE HEARING", 1, [200, 210, 225], true);
+  label(sx + 4, sy + 3, "SENATE HEARING", 1, [200, 210, 225], true);
   const cw = Math.floor(sw * 0.44), chh = Math.floor(h * 0.28);
   const ccx = sx + (sw - cw) / 2, ccy = sy + Math.floor(h * 0.18);
-  rect(ccx, ccy, cw, chh, [30, 120, 160]);
-  for (let i = 0; i < 5; i++) { vline(ccx - 3, ccy + 2 + i * 4, 3, GOLD); vline(ccx + cw, ccy + 2 + i * 4, 3, GOLD); }
-  for (let i = 0; i < 4; i++) { hline(ccx + 3 + i * 5, ccy - 3, 3, GOLD); hline(ccx + 3 + i * 5, ccy + chh, 3, GOLD); }
-  rect(ccx + 4, ccy + 4, cw - 8, chh - 8, [18, 60, 84]);
-  text(ccx + Math.floor(cw / 2) - 8, ccy + Math.floor(chh / 2) - 3, "NVDA", 1, [150, 200, 230], true);
+  chip(ccx, ccy, cw, chh, "NVDA");
   // circuit traces running off the chip
-  line(ccx - 3, ccy + 6, sx + 8, ccy + 6, [70, 130, 170], 1);
-  line(sx + 8, ccy + 6, sx + 8, sy + sh - 4, [70, 130, 170], 1);
-  line(ccx + cw + 3, ccy + 12, sx + sw - 8, ccy + 12, [70, 130, 170], 1);
-  line(sx + sw - 8, ccy + 12, sx + sw - 8, sy + sh - 6, [70, 130, 170], 1);
+  chipTraces(sx, sy, sw, sh, ccx, ccy, cw, chh);
   // flags flanking the screen
-  vline(x + 10, y + 6, Math.floor(h * 0.5), [190, 190, 180], 1);
-  rect(x + 11, y + 6, 13, 8, [170, 40, 40]);
+  flagPole(x + 10, y + 6, Math.floor(h * 0.5), x + 11, 13, 8, [170, 40, 40], [190, 190, 180]);
   rect(x + 11, y + 9, 13, 2, WHITE); rect(x + 11, y + 12, 13, 2, WHITE);
-  vline(x + w - 11, y + 6, Math.floor(h * 0.5), [190, 190, 180], 1);
-  rect(x + w - 24, y + 6, 13, 8, [40, 60, 140]);
+  flagPole(x + w - 11, y + 6, Math.floor(h * 0.5), x + w - 24, 13, 8, [40, 60, 140], [190, 190, 180]);
   disc(x + w - 18, y + 10, 2, GOLD);
   // long committee desk + seated senators; the centre figure is the witness,
   // bigger, with a taller microphone and a HUANG nameplate on the desk front
-  const dy = y + h - 20;
-  rect(x + 6, dy, w - 12, 5, [70, 48, 30]);
-  rect(x + 6, dy + 5, w - 12, 9, [52, 36, 22]);
-  for (let i = 0; i < 6; i++) {
-    const fx = x + 14 + i * Math.floor((w - 28) / 5);
-    const witness = i === 2;
-    disc(fx, dy - 7, witness ? 4 : 3, [226, 196, 168]);
-    rect(fx - 4, dy - 4, 9, 5, witness ? [20, 60, 90] : (i % 2 ? [30, 34, 52] : [52, 30, 30]));
-    rect(fx - 1, dy - (witness ? 15 : 12), 2, witness ? 7 : 4, [200, 200, 200]); // microphone stems
-    if (witness) {
-      // Nameplate sized to the text: 7px glyphs need a 9px plate, and the
-      // 34px-wide bold "HUANG" needs a 38px plate, or the letters spill
-      // past the plate onto the dark desk front and read half-clipped.
-      rect(fx - 19, dy + 1, 38, 9, [240, 236, 224]);
-      text(fx - 17, dy + 2, "HUANG", 1, INK, true);
-    }
-  }
-  rect(x, y + h - 6, w, 6, [26, 24, 30]);
+  committee(x, w, y + h - 20);
+  band(x, y, w, h, 6, [26, 24, 30]);
 };
 
 const sceneMarkets: SceneFn = (x, y, w, h) => {
   rect(x, y, w, h, [16, 18, 24]);
   // grid
-  for (let gx = x + 10; gx < x + w - 6; gx += 14) vline(gx, y + 4, h - 22, [40, 46, 58]);
-  for (let gy = y + 6; gy < y + h - 18; gy += 12) hline(x + 6, gy, w - 12, [40, 46, 58]);
+  chartGrid(x, y, w, h);
   // plunging red candles
   const pts: [number, number][] = [[0.04, 0.22], [0.16, 0.3], [0.28, 0.26], [0.4, 0.42], [0.52, 0.5], [0.64, 0.46], [0.76, 0.66], [0.88, 0.78], [0.97, 0.86]];
-  for (let i = 0; i < pts.length - 1; i++)
-    line(x + Math.floor(pts[i][0] * w), y + Math.floor(pts[i][1] * (h - 20)), x + Math.floor(pts[i + 1][0] * w), y + Math.floor(pts[i + 1][1] * (h - 20)), RED, 2);
-  for (const [fx, fy] of pts) rect(x + Math.floor(fx * w) - 2, y + Math.floor(fy * (h - 20)) - 4, 4, 8, RED);
+  candleLine(x, y, w, h, pts, RED);
   // gold bar climbing at right
-  const gx = x + w - 30, gy = y + h - 26;
-  rect(gx, gy, 22, 7, GOLD); rect(gx + 3, gy - 6, 16, 6, [226, 178, 74]);
-  line(gx - 16, gy + 8, gx + 2, gy - 4, GOLD, 2);
-  tri(gx + 2, gy - 9, gx + 2, gy + 1, gx + 9, gy - 4, GOLD);
-  text(x + 6, y + h - 13, "BTC -15%", 1, [255, 120, 105]);
+  goldBar(x + w - 30, y + h - 26);
+  label(x + 6, y + h - 13, "BTC -15%", 1, [255, 120, 105]);
 };
 
 const sceneRiyadh: SceneFn = (x, y, w, h) => {
@@ -425,278 +730,155 @@ const sceneRiyadh: SceneFn = (x, y, w, h) => {
   starField(x, y, w, h, 22, 37, 23, [230, 230, 210]);
   skyline(x + 2, y + h - 10, w - 4, 21, [12, 14, 26], Math.floor(h * 0.4));
   // incoming missile from top-left, dotted trail
-  for (let i = 0; i <= 12; i++) rect(x + 6 + i * 4, y + 4 + i * 2, 2, 2, i % 2 ? [255, 150, 90] : [255, 210, 140]);
+  incomingMissile(x, y);
   // interceptor arcs from the ground (two batteries)
-  for (let i = 0; i <= 20; i++) {
-    const t = i / 20;
-    rect(x + Math.floor(w * 0.72 - t * w * 0.34), y + Math.floor(h - 12 - Math.sin(t * 1.9) * h * 0.62), 2, 2, [160, 220, 255]);
-  }
-  for (let i = 0; i <= 16; i++) {
-    const t = i / 16;
-    rect(x + Math.floor(w * 0.9 - t * w * 0.44), y + Math.floor(h - 12 - Math.sin(t * 1.7) * h * 0.5), 1, 1, [130, 190, 235]);
-  }
+  interceptArc(x, y, w, h, 0.72, 0.34, 1.9, 0.62, 20, 2, [160, 220, 255]);
+  interceptArc(x, y, w, h, 0.9, 0.44, 1.7, 0.5, 16, 1, [130, 190, 235]);
   // intercept burst
   const bx = x + Math.floor(w * 0.38), by = y + Math.floor(h * 0.3);
   burst(bx, by, 10, 11, 11, [255, 236, 170]);
   disc(bx, by, 3, [255, 250, 220]);
-  rect(x, y + h - 10, w, 10, [10, 11, 20]);
+  band(x, y, w, h, 10, [10, 11, 20]);
 };
 
 const sceneGaza: SceneFn = (x, y, w, h) => {
   grad(x, y, w, h, [72, 86, 108], [150, 160, 168]);
   // rain streaks across a grey winter sky
-  for (let i = 0; i < 26; i++) {
-    const rx = x + ((i * 41) % w), ry = y + ((i * 17) % Math.floor(h * 0.55));
-    line(rx, ry, rx - 3, ry + 7, [190, 198, 208], 1);
-  }
+  rain(x, y, w, h, 26, [190, 198, 208]);
   // flooded camp ground: standing water with reflections
-  rect(x, y + Math.floor(h * 0.52), w, h - Math.floor(h * 0.52), [58, 96, 128]);
-  for (let i = 0; i < 6; i++) hline(x + 4 + i * 18, y + Math.floor(h * 0.58) + (i % 3) * 6, 12, [150, 180, 205], 1);
+  floodWater(x, y, w, h);
   // a row of tents, half-sunk, guy-lines sagging
-  for (let i = 0; i < 4; i++) {
-    const tx = x + 8 + i * Math.floor(w * 0.24), ty = y + Math.floor(h * 0.5);
-    tri(tx, ty, tx + 22, ty, tx + 11, ty - 16, i % 2 ? [226, 216, 188] : [200, 186, 150]);
-    line(tx + 11, ty - 16, tx + 2, ty + 6, [120, 110, 88], 1);
-    line(tx + 11, ty - 16, tx + 20, ty + 6, [120, 110, 88], 1);
-    rect(tx + 2, ty, 18, 4, [58, 96, 128]); // waterline across the tent base
-  }
+  tentRow(x, y, w, h);
   // one tent collapsed flat, pole poking out of the water
-  tri(x + Math.floor(w * 0.62), y + Math.floor(h * 0.62), x + Math.floor(w * 0.86), y + Math.floor(h * 0.62), x + Math.floor(w * 0.74), y + Math.floor(h * 0.56), [150, 140, 116]);
-  line(x + Math.floor(w * 0.74), y + Math.floor(h * 0.56), x + Math.floor(w * 0.7), y + Math.floor(h * 0.42), [90, 80, 64], 2);
+  collapsedTent(x, y, w, h);
   // a family wading, carrying a bundle overhead
-  const fx = x + Math.floor(w * 0.42), fy = y + Math.floor(h * 0.78);
-  disc(fx, fy - 12, 3, [226, 196, 168]);
-  rect(fx - 4, fy - 9, 8, 10, [40, 52, 96]);
-  rect(fx - 6, fy - 16, 12, 3, [200, 170, 120]);
-  rect(x, y + h - 6, w, 6, [36, 60, 84]);
+  wadingFigure(x + Math.floor(w * 0.42), y + Math.floor(h * 0.78));
+  band(x, y, w, h, 6, [36, 60, 84]);
 };
 
 const sceneLebanon: SceneFn = (x, y, w, h) => {
   grad(x, y, w, h, [44, 40, 66], [120, 96, 72]);
   // Beirut street at dusk: building blocks with lit windows
   skyline(x + 2, y + h - 16, w - 4, 9, [30, 28, 44], Math.floor(h * 0.4));
-  for (let i = 0; i < 8; i++) rect(x + 10 + i * 14, y + h - 34 + (i % 3) * 4, 3, 3, [240, 196, 92]);
+  streetWindows(x, y, h);
   // burning tyre barricade across the road
   const bx = x + Math.floor(w * 0.5), by = y + h - 22;
-  rect(bx - 18, by, 36, 6, [22, 20, 26]);
-  for (let a = 0; a < 7; a++) line(bx - 12 + a * 4, by - 2, bx - 10 + a * 4, by - 12 - (a % 3) * 3, [255, 150, 60], 1);
-  disc(bx - 8, by - 8, 3, [80, 78, 82]); disc(bx + 6, by - 10, 4, [96, 92, 96]); disc(bx + 12, by - 6, 2, [70, 68, 72]);
+  barricade(bx, by);
   // crowd with yellow flags
-  for (let i = 0; i < 7; i++) {
-    const fx = x + 8 + i * Math.floor((w - 16) / 6);
-    person(fx, by, i % 2 ? [60, 60, 60] : [120, 40, 40]);
-    if (i % 2 === 0) { vline(fx + 5, by - 22, 14, [190, 190, 180], 1); rect(fx + 6, by - 22, 11, 7, [240, 210, 40]); }
-  }
+  crowd(x, w, by);
   // firework burst top right
-  const wx = x + w - 18, wy = y + 14;
-  burst(wx, wy, 8, 9, 9, [255, 220, 120]);
-  rect(x, y + h - 6, w, 6, [24, 22, 32]);
+  burst(x + w - 18, y + 14, 8, 9, 9, [255, 220, 120]);
+  band(x, y, w, h, 6, [24, 22, 32]);
 };
 
 const sceneKim: SceneFn = (x, y, w, h) => {
   grad(x, y, w, h, [58, 78, 108], [170, 186, 200]);
   // two flags on poles: China red, North Korea blue-white-red
-  vline(x + 12, y + 8, Math.floor(h * 0.5), [210, 210, 200], 1);
-  rect(x + 13, y + 8, 16, 10, [200, 40, 40]);
+  flagPole(x + 12, y + 8, Math.floor(h * 0.5), x + 13, 16, 10, [200, 40, 40], [210, 210, 200]);
   disc(x + 21, y + 13, 2, GOLD);
-  vline(x + w - 13, y + 8, Math.floor(h * 0.5), [210, 210, 200], 1);
-  rect(x + w - 29, y + 8, 16, 10, [30, 60, 160]);
+  flagPole(x + w - 13, y + 8, Math.floor(h * 0.5), x + w - 29, 16, 10, [30, 60, 160], [210, 210, 200]);
   rect(x + w - 29, y + 11, 16, 4, WHITE);
   disc(x + w - 21, y + 13, 2, RED);
   // the armoured train crossing a bridge, centre
-  const ty = y + Math.floor(h * 0.62);
-  hline(x + 4, ty + 10, w - 8, [60, 60, 66], 2);
-  for (let i = 0; i < 6; i++) vline(x + 8 + i * Math.floor((w - 16) / 5), ty + 12, 8, [60, 60, 66], 1);
-  const tw = Math.floor(w * 0.62), tx = x + Math.floor((w - tw) / 2);
-  rect(tx, ty - 14, tw, 16, [26, 30, 40]);
-  rect(tx, ty - 14, tw, 3, [52, 58, 72]);
-  for (let i = 0; i < 5; i++) rect(tx + 5 + i * 12, ty - 9, 8, 6, [150, 180, 205]);
-  disc(tx + Math.floor(tw * 0.5), ty - 2, 3, [90, 90, 96]);
-  disc(tx + 8, ty + 2, 3, [20, 20, 24]); disc(tx + tw - 8, ty + 2, 3, [20, 20, 24]);
+  armouredTrain(x, w, y + Math.floor(h * 0.62));
   // Tianjin port cranes behind, right
-  vline(x + w - 22, y + Math.floor(h * 0.3), Math.floor(h * 0.3), [70, 74, 80], 2);
-  hline(x + w - 30, y + Math.floor(h * 0.3), 16, [70, 74, 80], 2);
-  rect(x, y + h - 6, w, 6, [44, 56, 74]);
+  portCrane(x, y, w, h);
+  band(x, y, w, h, 6, [44, 56, 74]);
 };
 
 const sceneJobs: SceneFn = (x, y, w, h) => {
   rect(x, y, w, h, [232, 228, 214]);
   // bar chart: payrolls falling below the zero line
-  const base = y + Math.floor(h * 0.62);
-  hline(x + 6, base, w - 12, INK, 1);
   const bars: [number, number, RGB][] = [
     [0.08, 0.28, [60, 110, 70]], [0.24, 0.34, [60, 110, 70]], [0.4, 0.22, [60, 110, 70]],
     [0.56, 0.14, [60, 110, 70]], [0.72, -0.1, RED], [0.88, -0.06, RED],
   ];
-  for (const [fx, fv, c] of bars) {
-    const bx = x + Math.floor(fx * w), bh = Math.floor(Math.abs(fv) * h * 0.9);
-    if (fv >= 0) rect(bx, base - bh, 10, bh, c);
-    else rect(bx, base, 10, bh, c);
-  }
+  barChart(x, w, h, y + Math.floor(h * 0.62), bars);
   // the forecast arrow overshooting above the last bars
-  line(x + Math.floor(w * 0.6), y + 10, x + w - 8, y + Math.floor(h * 0.3), BLUE, 2);
-  tri(x + w - 8, y + Math.floor(h * 0.3), x + w - 14, y + Math.floor(h * 0.3) - 2, x + w - 14, y + Math.floor(h * 0.3) + 5, BLUE);
-  text(x + 6, y + 4, "FORECAST +90K", 1, BLUE, true);
-  text(x + 6, y + h - 13, "ACTUAL -6,000", 1, RED, true);
+  forecastArrow(x, y, w, h);
+  label(x + 6, y + 4, "FORECAST +90K", 1, BLUE, true);
+  label(x + 6, y + h - 13, "ACTUAL -6,000", 1, RED, true);
   textR(x + w - 6, y + h - 13, "4.0% UNEMP.", 1, INK, true);
-  rect(x, y + h - 4, w, 4, [200, 194, 178]);
+  band(x, y, w, h, 4, [200, 194, 178]);
 };
 
 const sceneEurope: SceneFn = (x, y, w, h) => {
   grad(x, y, w, h, [70, 92, 130], [140, 160, 186]);
   // three flags on poles
-  const flags: RGB[] = [[40, 60, 140], [240, 240, 240], [30, 30, 30]];
-  for (let i = 0; i < 3; i++) {
-    const fx = x + 14 + i * Math.floor(w * 0.2);
-    vline(fx, y + 8, Math.floor(h * 0.52), [210, 210, 200], 1);
-    rect(fx + 1, y + 8, 15, 9, flags[i]);
-    if (i === 0) { disc(fx + 8, y + 12, 2, GOLD); }
-    if (i === 1) { rect(fx + 6, y + 8, 4, 9, RED); }
-    if (i === 2) { rect(fx + 1, y + 11, 15, 3, [200, 40, 40]); rect(fx + 1, y + 14, 15, 3, GOLD); }
-  }
+  flagRow(x, y, w, h);
   // foreign-ministry building at right, with a flag on its roof
-  const jx = x + Math.floor(w * 0.66), jy = y + Math.floor(h * 0.2);
-  rect(jx, jy + 6, 30, 16, [226, 224, 216]);
-  frame(jx, jy + 6, 30, 16, [120, 118, 108], 1);
-  for (let i = 0; i < 3; i++) vline(jx + 5 + i * 10, jy + 9, 10, [120, 118, 108], 2);
-  rect(jx + 12, jy + 2, 6, 4, [40, 60, 140]);
-  vline(jx + 15, jy - 6, 8, [190, 190, 180], 1);
-  rect(jx + 16, jy - 6, 10, 5, [30, 30, 30]);
-  rect(jx + 16, jy - 3, 10, 2, [200, 40, 40]);
+  ministry(x + Math.floor(w * 0.66), y + Math.floor(h * 0.2));
   // sealed envelope (the summons) at left
-  const ex = x + Math.floor(w * 0.1), ey = y + Math.floor(h * 0.55);
-  rect(ex, ey, 26, 14, [240, 236, 224]);
-  frame(ex, ey, 26, 14, [120, 118, 108], 1);
-  line(ex + 1, ey + 1, ex + 13, ey + 8, RED, 1);
-  line(ex + 25, ey + 1, ex + 13, ey + 8, RED, 1);
-  disc(ex + 13, ey + 8, 2, RED);
-  rect(x, y + h - 12, w, 12, [52, 66, 92]);
+  summons(x + Math.floor(w * 0.1), y + Math.floor(h * 0.55));
+  band(x, y, w, h, 12, [52, 66, 92]);
   rect(x + 8, y + h - 12, w - 16, 2, [90, 110, 140]);
 };
 
 const sceneItaly: SceneFn = (x, y, w, h) => {
   grad(x, y, w, h, [96, 116, 138], [168, 180, 190]);
   // station canopy + empty platform
-  rect(x, y + Math.floor(h * 0.18), w, 4, [40, 44, 52]);
-  for (let i = 0; i < 5; i++) vline(x + 8 + i * Math.floor((w - 16) / 4), y + Math.floor(h * 0.18) + 4, Math.floor(h * 0.22), [40, 44, 52], 2);
+  canopy(x, y, w, h);
   // a train standing still, doors shut, no passengers
-  const ty = y + Math.floor(h * 0.46);
-  rect(x + 8, ty, w - 16, 18, [30, 90, 140]);
-  rect(x + 8, ty, w - 16, 4, [200, 200, 200]);
-  for (let i = 0; i < 6; i++) rect(x + 14 + i * 16, ty + 7, 10, 7, [180, 200, 220]);
-  disc(x + 20, ty + 20, 3, [20, 20, 24]); disc(x + w - 20, ty + 20, 3, [20, 20, 24]);
+  stillTrain(x, w, y + Math.floor(h * 0.46));
   // picket line: three figures with a banner
-  const by = y + h - 16;
-  for (let i = 0; i < 3; i++) {
-    const fx = x + Math.floor(w * 0.3) + i * 14;
-    person(fx, by, [120, 40, 40]);
-    vline(fx + 5, by - 14, 10, [190, 190, 180], 1);
-  }
-  rect(x + Math.floor(w * 0.2), by - 16, Math.floor(w * 0.6), 8, [240, 240, 236]);
-  text(x + Math.floor(w * 0.2) + 4, by - 15, "SCIOPERO", 1, RED, true);
+  picket(x, w, y + h - 16);
   // grounded plane silhouette, top right
-  const jx = x + Math.floor(w * 0.68), jy = y + 8;
-  rect(jx, jy, 22, 3, [24, 28, 40]);
-  tri(jx + 22, jy, jx + 27, jy + 2, jx + 22, jy + 3, [24, 28, 40]);
-  rect(x, y + h - 6, w, 6, [70, 76, 84]);
+  groundedPlane(x + Math.floor(w * 0.68), y + 8);
+  band(x, y, w, h, 6, [70, 76, 84]);
 };
 
 const sceneEthiopia: SceneFn = (x, y, w, h) => {
   grad(x, y, w, h, [240, 190, 90], [246, 214, 140]);
   // parliament hall: green-yellow-red bands on the facade
   const cx = x + Math.floor(w / 2), base = y + h - 12;
-  rect(cx - 42, base - 30, 84, 30, [226, 220, 200]);
-  rect(cx - 42, base - 30, 84, 4, GREEN);
-  rect(cx - 42, base - 26, 84, 4, [240, 200, 40]);
-  rect(cx - 42, base - 22, 84, 4, RED);
-  tri(cx - 30, base - 30, cx + 30, base - 30, cx, base - 40, [210, 204, 188]);
-  for (let i = 0; i < 5; i++) { const px2 = cx - 32 + i * 15; rect(px2, base - 18, 5, 18, [232, 228, 214]); }
+  parliament(cx, base);
   // ballot box with a raised hand casting a vote
-  const bx = x + Math.floor(w * 0.72), by = y + Math.floor(h * 0.62);
-  rect(bx, by, 20, 14, [40, 60, 120]);
-  rect(bx - 2, by - 3, 24, 3, [30, 48, 96]);
-  rect(bx + 8, by - 10, 4, 7, WHITE);
-  disc(bx - 8, by + 4, 3, [226, 196, 168]);
-  rect(bx - 12, by + 7, 8, 8, [60, 60, 60]);
+  ballotBox(x + Math.floor(w * 0.72), y + Math.floor(h * 0.62));
   // rising sun over the highlands, left
-  const sx = x + 16, sy = y + 16;
-  disc(sx, sy, 6, [250, 200, 60]);
-  burst(sx, sy, 8, 10, 10, [250, 200, 60]);
-  tri(x + 8, base, x + 30, base, x + 19, base - 12, [120, 140, 90]);
-  tri(x + 24, base, x + 48, base, x + 36, base - 16, [100, 120, 80]);
-  rect(x, y + h - 6, w, 6, [206, 164, 92]);
+  highlandSun(x, y, base);
+  band(x, y, w, h, 6, [206, 164, 92]);
 };
 
 const sceneCrossing: SceneFn = (x, y, w, h) => {
   grad(x, y, w, h, SKY_DAY, [210, 228, 238]);
   // the 101 freeway: six lanes of stopped cars below
   const fy = y + Math.floor(h * 0.62);
-  rect(x, fy, w, h - (fy - y) - 4, [52, 54, 60]);
-  for (let i = 0; i < 5; i++) rect(x + 6 + i * 24, fy + 8, 14, 6, i % 2 ? [200, 60, 50] : [60, 90, 160]);
-  hline(x + 4, fy + 20, w - 8, [240, 200, 60], 1);
+  freeway(x, y, w, h, fy);
   // the vegetated bridge arching over the freeway
   const by = y + Math.floor(h * 0.34);
-  rect(x + 4, by, w - 8, 10, [90, 130, 70]);
-  rect(x + 4, by + 10, w - 8, 3, [70, 100, 55]);
-  for (let i = 0; i < 8; i++) disc(x + 10 + i * Math.floor((w - 20) / 7), by - 2, 3, [64, 110, 52]);
+  greenBridge(x, w, by);
   // a mountain lion crossing, centre
-  const lx = x + Math.floor(w * 0.46), ly = by - 4;
-  rect(lx - 10, ly, 20, 5, [190, 150, 100]);
-  disc(lx + 11, ly - 1, 3, [190, 150, 100]);
-  tri(lx + 9, ly - 4, lx + 12, ly - 4, lx + 11, ly - 7, [190, 150, 100]);
-  rect(lx - 12, ly + 5, 3, 5, [190, 150, 100]); rect(lx + 9, ly + 5, 3, 5, [190, 150, 100]);
-  line(lx - 10, ly + 2, lx - 16, ly - 2, [190, 150, 100], 1);
+  mountainLion(x + Math.floor(w * 0.46), by - 4);
   // hills either side
-  tri(x, fy, x + Math.floor(w * 0.3), fy, x + Math.floor(w * 0.15), fy - 14, [110, 140, 85]);
-  tri(x + Math.floor(w * 0.7), fy, x + w, fy, x + Math.floor(w * 0.85), fy - 14, [110, 140, 85]);
-  rect(x, y + h - 4, w, 4, [44, 84, 116]);
+  hills(x, w, fy);
+  band(x, y, w, h, 4, [44, 84, 116]);
 };
 
 const sceneFalcon: SceneFn = (x, y, w, h) => {
   grad(x, y, w, h, [16, 22, 44], [70, 84, 116]);
   starField(x, y, w, h, 24, 53, 29, [200, 205, 225]);
   // launch tower, left
-  const tx = x + Math.floor(w * 0.2);
-  vline(tx, y + Math.floor(h * 0.2), Math.floor(h * 0.6), [90, 94, 100], 3);
-  hline(tx - 6, y + Math.floor(h * 0.24), 14, [90, 94, 100], 2);
-  hline(tx - 6, y + Math.floor(h * 0.42), 14, [90, 94, 100], 2);
+  launchTower(x + Math.floor(w * 0.2), y, h);
   // the Falcon 9 on the pad, centre
   const rx = x + Math.floor(w * 0.42), ry = y + Math.floor(h * 0.18);
-  rect(rx, ry, 12, Math.floor(h * 0.52), [226, 228, 232]);
-  tri(rx, ry, rx + 12, ry, rx + 6, ry - 10, [200, 40, 40]);
-  rect(rx, ry + Math.floor(h * 0.2), 12, 4, [40, 40, 46]);
-  rect(rx - 4, ry + Math.floor(h * 0.52) - 8, 4, 8, [120, 124, 130]);
-  rect(rx + 12, ry + Math.floor(h * 0.52) - 8, 4, 8, [120, 124, 130]);
+  falcon9(rx, ry, h);
   // ignition glow + smoke at the base
-  disc(rx + 6, ry + Math.floor(h * 0.52) + 4, 5, [255, 200, 90]);
-  disc(rx - 4, ry + Math.floor(h * 0.52) + 8, 4, [200, 200, 205]);
-  disc(rx + 16, ry + Math.floor(h * 0.52) + 10, 5, [210, 210, 215]);
-  disc(rx + 6, ry + Math.floor(h * 0.52) + 12, 3, [180, 180, 188]);
+  ignition(rx, ry, h);
   // the CHORUS payload fairing star, top right
-  const sx = x + w - 20, sy = y + 14;
-  burst(sx, sy, 8, 9, 9, [255, 220, 120]);
-  rect(x, y + h - 6, w, 6, [12, 16, 30]);
+  burst(x + w - 20, y + 14, 8, 9, 9, [255, 220, 120]);
+  band(x, y, w, h, 6, [12, 16, 30]);
 };
 
 const sceneChess: SceneFn = (x, y, w, h) => {
   grad(x, y, w, h, [52, 54, 66], [88, 90, 104]);
   // board in perspective: 6x5 checks
-  const bx = x + Math.floor(w * 0.08), by = y + Math.floor(h * 0.3), bw = Math.floor(w * 0.52), bh = Math.floor(h * 0.58);
-  for (let r = 0; r < 5; r++) for (let cix = 0; cix < 6; cix++)
-    rect(bx + cix * Math.floor(bw / 6), by + r * Math.floor(bh / 5), Math.floor(bw / 6), Math.floor(bh / 5), (r + cix) % 2 ? [40, 40, 48] : [226, 220, 200]);
-  frame(bx, by, bw, bh, [16, 16, 20], 1);
+  chessBoard(x + Math.floor(w * 0.08), y + Math.floor(h * 0.3), Math.floor(w * 0.52), Math.floor(h * 0.58));
   // knight silhouette, right
   const kx = x + Math.floor(w * 0.72), ky = y + Math.floor(h * 0.78);
-  rect(kx - 10, ky - 2, 22, 4, INK); // base
-  rect(kx - 7, ky - 8, 15, 6, INK);
-  tri(kx - 6, ky - 8, kx + 4, ky - 8, kx - 4, ky - 26, INK); // neck
-  tri(kx - 5, ky - 26, kx + 9, ky - 20, kx + 2, ky - 14, INK); // head
-  tri(kx - 3, ky - 27, kx, ky - 31, kx + 2, ky - 25, INK); // ear
-  disc(kx + 2, ky - 20, 1, [226, 220, 200]); // eye
+  knight(kx, ky);
   // a fallen king beside it
-  rect(kx + 16, ky - 3, 12, 3, [226, 220, 200]);
-  disc(kx + 20, ky - 6, 3, [226, 220, 200]);
-  rect(x, y + h - 6, w, 6, [30, 30, 38]);
+  fallenKing(kx, ky);
+  band(x, y, w, h, 6, [30, 30, 38]);
 };
 
 // ------------------------------------------------------------- world map
