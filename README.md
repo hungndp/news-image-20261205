@@ -19,11 +19,11 @@ Russian ballistics hit Kyiv again on the fourth day of attacks; Nvidia's Huang i
 
 ## Regions (14)
 
-N America 8 · M East 6 · Europe 6 · Africa 4 · S Asia 3 · E Europe 2 · Global 2 · Lebanon 2 · E Asia 2 · Space 2 · Sport 2 · SE Asia 2 · S America 2 · Oceania 1
+N America 8 · Europe 7 · M East 5 · Africa 4 · S Asia 3 · E Europe 2 · Global 2 · Lebanon 2 · E Asia 2 · Space 2 · Sport 2 · SE Asia 2 · S America 2 · Oceania 1
 
 ## Audit
 
-35 stories confirmed, 9 developing / single-source / scheduled, 0 invented. Every story on the page carries its source and status (● confirmed / ◐ developing). Recirculated November–December 2025 Asia flood death tolls being passed off as 2026 news were checked and excluded, as were the November 2025 Hong Kong fire follow-ups. Full per-story ledger: RESEARCH.md in the build folder (companion repo documentation).
+36 stories confirmed, 8 developing / single-source / scheduled, 0 invented. Every story on the page carries its source and status (● confirmed / ◐ developing). Recirculated November–December 2025 Asia flood death tolls being passed off as 2026 news were checked and excluded, as were the November 2025 Hong Kong fire follow-ups. Full per-story ledger: RESEARCH.md in the build folder (companion repo documentation).
 
 ## Sources
 
@@ -35,7 +35,7 @@ Reuters, AP, AFP, WSJ, DW, Al Jazeera, Anadolu, Xinhua, Nikkei Asia, Japan Times
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-Two runs write byte-identical `entry.png` (1024x1024, 428,103 bytes).
+Two runs write byte-identical `entry.png` (1024x1024, 427,576 bytes).
 
 ---
 

@@ -312,21 +312,24 @@ const sceneKyiv: SceneFn = (x, y, w, h) => {
 
 const sceneHuang: SceneFn = (x, y, w, h) => {
   grad(x, y, w, h, [38, 48, 74], [84, 96, 128]);
-  // hearing screen with a giant chip
-  const sw = Math.floor(w * 0.46), sx = x + Math.floor((w - sw) / 2), sy = y + 4;
-  rect(sx, sy, sw, Math.floor(h * 0.54), [14, 20, 34]);
-  frame(sx, sy, sw, Math.floor(h * 0.54), [150, 170, 200], 1);
-  const cw = Math.floor(sw * 0.4), chh = Math.floor(h * 0.3);
-  const ccx = sx + (sw - cw) / 2, ccy = sy + Math.floor(h * 0.11);
+  // hearing screen, tall and central, with a SENATE caption + a giant chip
+  const sw = Math.floor(w * 0.62), sx = x + Math.floor((w - sw) / 2), sy = y + 3;
+  const sh = Math.floor(h * 0.52);
+  rect(sx, sy, sw, sh, [14, 20, 34]);
+  frame(sx, sy, sw, sh, [150, 170, 200], 1);
+  text(sx + 4, sy + 3, "SENATE HEARING", 1, [200, 210, 225], true);
+  const cw = Math.floor(sw * 0.44), chh = Math.floor(h * 0.28);
+  const ccx = sx + (sw - cw) / 2, ccy = sy + Math.floor(h * 0.18);
   rect(ccx, ccy, cw, chh, [30, 120, 160]);
-  for (let i = 0; i < 4; i++) { vline(ccx - 3, ccy + 2 + i * 4, 3, GOLD); vline(ccx + cw, ccy + 2 + i * 4, 3, GOLD); }
-  for (let i = 0; i < 3; i++) { hline(ccx + 3 + i * 5, ccy - 3, 3, GOLD); hline(ccx + 3 + i * 5, ccy + chh, 3, GOLD); }
+  for (let i = 0; i < 5; i++) { vline(ccx - 3, ccy + 2 + i * 4, 3, GOLD); vline(ccx + cw, ccy + 2 + i * 4, 3, GOLD); }
+  for (let i = 0; i < 4; i++) { hline(ccx + 3 + i * 5, ccy - 3, 3, GOLD); hline(ccx + 3 + i * 5, ccy + chh, 3, GOLD); }
   rect(ccx + 4, ccy + 4, cw - 8, chh - 8, [18, 60, 84]);
+  text(ccx + Math.floor(cw / 2) - 8, ccy + Math.floor(chh / 2) - 3, "NVDA", 1, [150, 200, 230], true);
   // circuit traces running off the chip
   line(ccx - 3, ccy + 6, sx + 8, ccy + 6, [70, 130, 170], 1);
-  line(sx + 8, ccy + 6, sx + 8, sy + Math.floor(h * 0.44), [70, 130, 170], 1);
+  line(sx + 8, ccy + 6, sx + 8, sy + sh - 4, [70, 130, 170], 1);
   line(ccx + cw + 3, ccy + 12, sx + sw - 8, ccy + 12, [70, 130, 170], 1);
-  line(sx + sw - 8, ccy + 12, sx + sw - 8, sy + Math.floor(h * 0.4), [70, 130, 170], 1);
+  line(sx + sw - 8, ccy + 12, sx + sw - 8, sy + sh - 6, [70, 130, 170], 1);
   // flags flanking the screen
   vline(x + 10, y + 6, Math.floor(h * 0.5), [190, 190, 180], 1);
   rect(x + 11, y + 6, 13, 8, [170, 40, 40]);
@@ -334,15 +337,21 @@ const sceneHuang: SceneFn = (x, y, w, h) => {
   vline(x + w - 11, y + 6, Math.floor(h * 0.5), [190, 190, 180], 1);
   rect(x + w - 24, y + 6, 13, 8, [40, 60, 140]);
   disc(x + w - 18, y + 10, 2, GOLD);
-  // long committee desk + seated figures
+  // long committee desk + seated senators; the centre figure is the witness,
+  // bigger, with a taller microphone and a HUANG nameplate on the desk front
   const dy = y + h - 20;
   rect(x + 6, dy, w - 12, 5, [70, 48, 30]);
   rect(x + 6, dy + 5, w - 12, 9, [52, 36, 22]);
   for (let i = 0; i < 6; i++) {
     const fx = x + 14 + i * Math.floor((w - 28) / 5);
-    disc(fx, dy - 7, 3, [226, 196, 168]);
-    rect(fx - 4, dy - 4, 9, 5, i % 2 ? [30, 34, 52] : [52, 30, 30]);
-    rect(fx - 1, dy - 12, 2, 4, [200, 200, 200]); // microphone stems
+    const witness = i === 2;
+    disc(fx, dy - 7, witness ? 4 : 3, [226, 196, 168]);
+    rect(fx - 4, dy - 4, 9, 5, witness ? [20, 60, 90] : (i % 2 ? [30, 34, 52] : [52, 30, 30]));
+    rect(fx - 1, dy - (witness ? 15 : 12), 2, witness ? 7 : 4, [200, 200, 200]); // microphone stems
+    if (witness) {
+      rect(fx - 16, dy + 6, 32, 5, [240, 236, 224]);
+      text(fx - 14, dy + 7, "HUANG", 1, INK, true);
+    }
   }
   rect(x, y + h - 6, w, 6, [26, 24, 30]);
 };
@@ -358,12 +367,11 @@ const sceneMarkets: SceneFn = (x, y, w, h) => {
     line(x + Math.floor(pts[i][0] * w), y + Math.floor(pts[i][1] * (h - 20)), x + Math.floor(pts[i + 1][0] * w), y + Math.floor(pts[i + 1][1] * (h - 20)), RED, 2);
   for (const [fx, fy] of pts) rect(x + Math.floor(fx * w) - 2, y + Math.floor(fy * (h - 20)) - 4, 4, 8, RED);
   // gold bar climbing at right
-  const gx = x + w - 30, gy = y + h - 34;
+  const gx = x + w - 30, gy = y + h - 26;
   rect(gx, gy, 22, 7, GOLD); rect(gx + 3, gy - 6, 16, 6, [226, 178, 74]);
   line(gx - 16, gy + 8, gx + 2, gy - 4, GOLD, 2);
   tri(gx + 2, gy - 9, gx + 2, gy + 1, gx + 9, gy - 4, GOLD);
   text(x + 6, y + h - 13, "BTC -15%", 1, [255, 120, 105]);
-  textR(x + w - 6, y + 3, "GOLD +2%", 1, [240, 200, 96]);
 };
 
 const sceneRiyadh: SceneFn = (x, y, w, h) => {
@@ -504,13 +512,22 @@ const sceneEurope: SceneFn = (x, y, w, h) => {
     if (i === 1) { rect(fx + 6, y + 8, 4, 9, RED); }
     if (i === 2) { rect(fx + 1, y + 11, 15, 3, [200, 40, 40]); rect(fx + 1, y + 14, 15, 3, GOLD); }
   }
-  // jet silhouette heading right (to Washington)
+  // foreign-ministry building at right, with a flag on its roof
   const jx = x + Math.floor(w * 0.66), jy = y + Math.floor(h * 0.2);
-  rect(jx, jy, 26, 4, [24, 28, 40]);
-  tri(jx + 26, jy, jx + 32, jy + 2, jx + 26, jy + 4, [24, 28, 40]);
-  tri(jx + 8, jy + 3, jx + 16, jy + 10, jx + 18, jy + 3, [24, 28, 40]);
-  tri(jx + 2, jy, jx - 4, jy - 5, jx + 4, jy + 1, [24, 28, 40]);
-  for (let i = 0; i < 5; i++) rect(jx - 8 - i * 5, jy + 6 + (i % 2), 2, 1, [220, 226, 232]);
+  rect(jx, jy + 6, 30, 16, [226, 224, 216]);
+  frame(jx, jy + 6, 30, 16, [120, 118, 108], 1);
+  for (let i = 0; i < 3; i++) vline(jx + 5 + i * 10, jy + 9, 10, [120, 118, 108], 2);
+  rect(jx + 12, jy + 2, 6, 4, [40, 60, 140]);
+  vline(jx + 15, jy - 6, 8, [190, 190, 180], 1);
+  rect(jx + 16, jy - 6, 10, 5, [30, 30, 30]);
+  rect(jx + 16, jy - 3, 10, 2, [200, 40, 40]);
+  // sealed envelope (the summons) at left
+  const ex = x + Math.floor(w * 0.1), ey = y + Math.floor(h * 0.55);
+  rect(ex, ey, 26, 14, [240, 236, 224]);
+  frame(ex, ey, 26, 14, [120, 118, 108], 1);
+  line(ex + 1, ey + 1, ex + 13, ey + 8, RED, 1);
+  line(ex + 25, ey + 1, ex + 13, ey + 8, RED, 1);
+  disc(ex + 13, ey + 8, 2, RED);
   rect(x, y + h - 12, w, 12, [52, 66, 92]);
   rect(x + 8, y + h - 12, w - 16, 2, [90, 110, 140]);
 };
@@ -668,7 +685,7 @@ function drawMap(x: number, y: number, w: number, pins: [number, number][]): voi
       if (landAt(c, r)) rect(x + Math.floor(c * cw), y + Math.floor(r * ch), Math.max(1, Math.floor(cw) - 1), Math.max(1, Math.floor(ch) - 1), [150, 138, 104]);
   for (const [lon, lat] of pins) {
     const c = ((lon + 180) / 360) * cols, r = ((90 - lat) / 180) * rows;
-    disc(x + Math.floor(c * cw), y + Math.floor(r * ch), 2, RED);
+    disc(x + Math.floor(c * cw), y + Math.floor(r * ch), 3, RED);
   }
 }
 
@@ -680,7 +697,7 @@ interface Story {
 
 const HEROES: Story[] = [
   { reg: "E EUROPE", field: "CONFLICT", head: "RUSSIAN BALLISTICS HIT KYIV AGAIN",
-    sub: "FRIDAY-EVENING STRIKE WOUNDS 4 EAST OF THE DNIPRO - 4TH DAY OF ATTACKS",
+    sub: "OVERNIGHT STRIKE WOUNDS 4 EAST OF THE DNIPRO - 4TH DAY OF ATTACKS",
     src: "REUTERS", dev: false, scene: sceneKyiv },
   { reg: "N AMERICA", field: "TECH", head: "HUANG GRILLED, TRUMP DEFENDS HIM",
     sub: "SENATE HEARING FALLS OUT - WARREN SEEKS DOJ REFERRAL, TRUMP BACKS CEO",
@@ -694,17 +711,17 @@ const FEATURES_A: Story[] = [
   { reg: "M EAST", field: "CONFLICT", head: "GAZA FLOODS: 22,500 TENTS SWAMPED",
     sub: "WINTER STORMS FLOOD CAMPS - SITES DECLARED DISASTER AREAS",
     src: "WAFA + AP", dev: false, scene: sceneGaza },
-  { reg: "LEBANON", field: "PROTEST", head: "HEZBOLLAH'S 'DAY OF RAGE'",
+  { reg: "LEBANON", field: "PROTEST", head: "HEZBOLLAH'S DAY OF RAGE",
     sub: "FOURTH DAY OF PROTESTS OVER EXPLOSIVES CASE - ROADS BLOCKED",
     src: "ALGEMEINER + NNA", dev: false, scene: sceneLebanon },
 ];
 
 const FEATURES_B: Story[] = [
   { reg: "E ASIA", field: "DIPLOMACY", head: "KIM RETURNS HOME FROM CHINA",
-    sub: "FIRST STATE VISIT ENDS - XI PLEDGE AFTER 3 DAYS IN BEIJING, TIANJIN",
+    sub: "FIRST STATE VISIT ENDS - KIM, XI PLEDGE DEEPER TIES AFTER 3 DAYS IN BEIJING, TIANJIN",
     src: "AP + KCNA", dev: false, scene: sceneKim },
   { reg: "N AMERICA", field: "ECONOMY", head: "US JOBS SHED 6,000 IN NOVEMBER",
-    sub: "PAYROLLS MISS +90K FORECAST - UNEMPLOYMENT EASES TO 4.0%",
+    sub: "PAYROLLS MISS +90K FORECAST - JOBLESS RATE 4.0%",
     src: "KITCO", dev: false, scene: sceneJobs },
   { reg: "EUROPE", field: "STRIKE", head: "ITALY GRINDS TO A HALT",
     sub: "GENERAL STRIKE STOPS PLANES, TRAINS, HIGHWAYS FOR A DAY",
@@ -715,7 +732,7 @@ const MINIS: Story[] = [
   { reg: "EUROPE", field: "DIPLOMACY", head: "GERMANY SUMMONS RUSSIAN ENVOY", sub: "",
     src: "DW", dev: false, scene: sceneEurope },
   { reg: "M EAST", field: "CONFLICT", head: "MISSILE INTERCEPTED OVER RIYADH", sub: "",
-    src: "DPA + GULF NEWS", dev: true, scene: sceneRiyadh },
+    src: "DPA", dev: true, scene: sceneRiyadh },
   { reg: "AFRICA", field: "POLITICS", head: "ETHIOPIA VOTES PRESIDENTIAL SYSTEM", sub: "",
     src: "AP", dev: false, scene: sceneEthiopia },
   { reg: "N AMERICA", field: "TRANSPORT", head: "WILDLIFE CROSSING OPENS NEAR LA", sub: "",
@@ -734,7 +751,7 @@ const GRID: [string, string, string, boolean][] = [
   ["EUROPE", "WMO: EL NINO MAY RUN INTO 2027", "WMO", false],
   ["EUROPE", "FRANCE MOVES 2030 ALPS VENUES", "AP", true],
   ["M EAST", "EISENKOT TASKED TO FORM GOVERNMENT", "AP", false],
-  ["M EAST", "POPE CONDEMNS CHURCH ATTACKS", "VATICAN", false],
+  ["EUROPE", "POPE CONDEMNS CHURCH ATTACKS", "VATICAN", false],
   ["M EAST", "ISRAEL KILLS 6 IN SYRIA BUFFER ZONE", "IDF", true],
   ["M EAST", "UNRWA FIRES 70 GAZA STAFF", "UNRWA", false],
   ["AFRICA", "BOKO HARAM ATTACK KILLS 9 IN NIGERIA", "AP", false],
@@ -757,7 +774,7 @@ const GRID: [string, string, string, boolean][] = [
   ["OCEANIA", "JAPAN TO FUND FIJI NAVAL PORT", "NIKKEI", false],
   ["SPACE", "EUROPA CLIPPER FLYBY EN ROUTE", "AP", false],
   ["SPORT", "ANDHRA, BARODA REACH SMAT FINAL", "CRICBUZZ", false],
-  ["GLOBAL", "GOLD +5% ON WEEK, BTC -12%", "ANTEVO", false],
+  ["GLOBAL", "WEEK: GOLD +5%, BTC -12%", "ANTEVO", false],
 ];
 
 const ALL: Story[] = [...HEROES, ...FEATURES_A, ...FEATURES_B, ...MINIS];
@@ -844,7 +861,7 @@ function furniture(y: number): void {
   rect(347, y, 330, boxH, WHITE); frame(347, y, 330, boxH, INK, 1);
   text(353, y + 5, "FIRST REPORTS (UTC)", 1, RED, true);
   const tl: [string, string][] = [
-    ["00:13", "BITCOIN AT $44,780, DAY LOW"],
+    ["00:13", "BITCOIN AT $44,780"],
     ["00:22", "WSJ: BITCOIN FALLS UNDER $50K"],
     ["00:37", "GRENADE WOUNDS LEBANESE SOLDIERS"],
     ["02:21", "UKRAINE DRONE SWARM INTO RUSSIA"],
