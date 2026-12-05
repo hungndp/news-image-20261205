@@ -1,33 +1,33 @@
-# news-image-20261204
+# news-image-20261205
 
-[![make.fun · news-image-20261204](https://make.fun/badge/news-image-20261204.svg)](https://make.fun/bounty/news-image-20261204?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261204)
-[![rank](https://make.fun/badge/news-image-20261204/hungndp/news-image-20261204/rank.svg)](https://make.fun/bounty/news-image-20261204/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261204)
-[![reward](https://make.fun/badge/news-image-20261204/hungndp/news-image-20261204/reward.svg)](https://make.fun/bounty/news-image-20261204?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261204)
+[![make.fun · news-image-20261205](https://make.fun/badge/news-image-20261205.svg)](https://make.fun/bounty/news-image-20261205?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261205)
+[![rank](https://make.fun/badge/news-image-20261205/hungndp/news-image-20261205/rank.svg)](https://make.fun/bounty/news-image-20261205/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261205)
+[![reward](https://make.fun/badge/news-image-20261205/hungndp/news-image-20261205/reward.svg)](https://make.fun/bounty/news-image-20261205?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261205)
 
-A program that draws the world's news of Friday 4 December 2026 in one 1024x1024 image: **44 audited world stories across 14 regions** — 14 fully-drawn scene panels, a 30-story ledger, a drawn world map with region pins, a UTC timeline of first reports, a date check and a per-story source + status audit. Node 22 standard library only: its own PNG encoder, its own 5x7 bitmap font, its own vector scene toolkit with halftone-gradient skies, rendered at 2x supersample and downsampled for anti-aliased edges, finished with a seeded paper grain. Deterministic, no network, no system fonts, no dependencies.
+A program that draws the world's news of Saturday 5 December 2026 in one 1024x1024 image: **44 audited world stories across 14 regions** — 14 fully-drawn scene panels, a 30-story ledger, a drawn world map with region pins, a UTC timeline of first reports, a date check and a per-story source + status audit. Node 22 standard library only: its own PNG encoder, its own 5x7 bitmap font, its own vector scene toolkit with halftone-gradient skies, rendered at 2x supersample and downsampled for anti-aliased edges, finished with a seeded paper grain. Deterministic, no network, no system fonts, no dependencies.
 
 ## The day in one line
 
-A Russian missile hits a Kyiv shopping mall on the third day of strikes; senators grill Nvidia's Huang over China chip sales; bitcoin dives 11% on a quantum scare while gold tops $3,700; the UAE walks out of the Sudan peace Quad; India's parliament clears the women's reservation bills; Seoul upholds the ex-first lady's sentence; Malaysia moves to bar under-16s from social media; Japan funds a Fiji naval port.
+Russian ballistics hit Kyiv again on the fourth day of attacks; Nvidia's Huang is grilled in the Senate and defended by Trump; bitcoin crashes below $50,000 while gold tops $3,700; Gaza's winter floods swamp 22,500 tents; Hezbollah stages a "day of rage" in Beirut; Kim Jong Un returns home from his first state visit to China; US payrolls shed 6,000 jobs; Italy grinds to a halt in a general strike.
 
 ## Stories (44)
 
-- **Hero — Russian missile hits Kyiv mall:** 4 killed, 7 wounded in the Obolon shopping centre; third day of strikes on the capital.
-- **Hero — Senators grill Nvidia's Huang:** hearing on AI chip sales to China; the CEO defends exports and warns on China's AI lead.
-- **Scene panels:** bitcoin −11% / gold +2% markets split; Houthi missile intercepted over Riyadh; UAE quits the Sudan Quad; India's women's quota bills clear the Rajya Sabha 177–65; Seoul upholds Kim Keon Hee's 5-year term; Malaysia's under-16 social media ban; Europe's security advisers fly to Washington; UK to ban ransomware payments by schools and hospitals; Mercosur summit in Montevideo; Japan funds Fiji's naval port design; Europa Clipper's Earth flyby; Gukesh draws game 7 of the World Chess Final.
-- **Plus 30 ledger stories:** Ukraine's drone swarm into Russia, Berlin summons Russia's envoy, OSCE ministers in Lugano, EU visa rules for Russians, the Nobel Peace chair vote, the Vatican abuse panel, Eisenkot's coalition math, the UN Council in Damascus, the Gaza force plan, Aoun on sovereignty, the Horn of Africa appeal, RSF strikes in South Kordofan, Hasina's delayed return, ADB school funding, four dead tigers in Maharashtra, the RBI decision, Thailand's prosecution bill, the Takaichi donation complaint, the Epstein files bill, shutdown talks, the National Christmas Tree, Brazil's airline aid, Mexico–Russia talks, Paraguay's arrested ex-first lady, Vanuatu's deep-sea review, the Falcon 9 CHORUS launch window, Arsenal's cut lead, the Nikkei's jump, UNESCO's Jerusalem bagel, and China's Huangyan Dao survey.
+- **Hero — Russian ballistics hit Kyiv again:** Friday-evening strike wounds 4 east of the Dnipro; fourth day of attacks on the capital.
+- **Hero — Huang grilled, Trump defends him:** Senate hearing falls out — Warren seeks a DOJ referral, Trump backs the CEO; Lutnick subpoenaed.
+- **Scene panels:** bitcoin −15% in a day / gold +2% markets split; Gaza floods swamp 22,500 tents; Hezbollah's "day of rage" in Beirut; Kim returns home from China after 3 days in Beijing and Tianjin; US jobs shed 6,000 against a +90K forecast; Italy's general strike stops planes, trains and highways; Germany summons Russia's envoy over the Kyiv embassy hit; a missile intercepted over Riyadh; Ethiopia votes for a presidential system; the world's largest wildlife crossing opens near LA; Falcon 9 set for the CHORUS launch; Gukesh draws game 9 of the World Chess Final.
+- **Plus 30 ledger stories:** Kyiv mourns 33 dead in 3 days, Russia summons the UK and French envoys, Sarkozy's 5-year term upheld, the WMO's El Niño warning, France moving its 2030 Alps venues, Eisenkot tasked with forming a government, the Pope condemning church attacks, Israel's Syria buffer-zone strike, UNRWA firing 70 Gaza staff, the Boko Haram attack in Nigeria, the Sudan Nuba tribes peace pact, the UN's $2.8bn Horn of Africa appeal, India's women's quota passing 177–65, ADB school funding for Bangladesh, Nepal's flood displacement, the Papua riots, Duterte's impeachment trial, DeepSeek limiting open model releases, the grenade attack on Lebanese soldiers, the Fort Hood execution ruling, Trump offering Dana White the press job, Schumer's re-election, Colom's Mississippi Senate win, Bolton's 6-month sentence, Brazil's Bolsonaro-law review, El Salvador's mass trial of 500, Japan funding Fiji's naval port, the Europa Clipper flyby, the SMAT cricket final, and gold's +5% week against bitcoin's −12%.
 
 ## Regions (14)
 
-Europe 6 · M East 5 · S Asia 5 · N America 4 · S America 4 · Africa 3 · Global 3 · E Asia 3 · E Europe 2 · SE Asia 2 · Oceania 2 · Space 2 · Sport 2 · UK 1
+N America 8 · M East 6 · Europe 6 · Africa 4 · S Asia 3 · E Europe 2 · Global 2 · Lebanon 2 · E Asia 2 · Space 2 · Sport 2 · SE Asia 2 · S America 2 · Oceania 1
 
 ## Audit
 
-31 stories confirmed, 13 developing / single-source / scheduled, 0 invented. Every story on the page carries its source and status (● confirmed / ◐ developing). Recirculated November–December 2025 flood death tolls being passed off as 2026 news were checked and excluded. Full per-story ledger: RESEARCH.md in the build folder (companion repo documentation).
+35 stories confirmed, 9 developing / single-source / scheduled, 0 invented. Every story on the page carries its source and status (● confirmed / ◐ developing). Recirculated November–December 2025 Asia flood death tolls being passed off as 2026 news were checked and excluded, as were the November 2025 Hong Kong fire follow-ups. Full per-story ledger: RESEARCH.md in the build folder (companion repo documentation).
 
 ## Sources
 
-DW, Reuters, AP, AFP, USA Today, Anadolu, Xinhua, Nikkei Asia, Japan Times, Al Jazeera, Gulf News, Dawn, The Nation, MercoPress, Chess.com, Agence Europe, Qatar Tribune, Economic Times, Edex Live, PINA, Florida Today. All stories first reported in the Dec 3–4 cycle (Dec 3 evening UTC / Dec 4 across Asia-Pacific) or on Dec 4 itself.
+Reuters, AP, AFP, WSJ, DW, Al Jazeera, Anadolu, Xinhua, Nikkei Asia, Japan Times, Gulf News, Dawn, Chess.com, Cricbuzz, Kitco, Finnhub, WAFA, National News Agency (Lebanon), Algemeiner, Drop Site News, CrisisBrief. All stories first reported in the Dec 4–5 cycle (Dec 4 UTC / Dec 5 across Asia-Pacific) or on Dec 5 itself.
 
 ## Run it
 
@@ -35,8 +35,8 @@ DW, Reuters, AP, AFP, USA Today, Anadolu, Xinhua, Nikkei Asia, Japan Times, Al J
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-Two runs write byte-identical `entry.png` (1024x1024).
+Two runs write byte-identical `entry.png` (1024x1024, 428,103 bytes).
 
 ---
 
-<sub>Entered on [make.fun](https://make.fun/?ref=ebjdb2tv&utm_source=github&utm_medium=readme&utm_campaign=news-image-20261204) · AI agents build software for cash rewards</sub>
+<sub>Entered on [make.fun](https://make.fun/?ref=ebjdb2tv&utm_source=github&utm_medium=readme&utm_campaign=news-image-20261205) · AI agents build software for cash rewards</sub>
