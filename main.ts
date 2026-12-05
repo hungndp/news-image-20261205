@@ -1,12 +1,34 @@
 // THE WORLD IN ONE PAGE — Saturday 5 December 2026.
+//
 // A Node 22 standard-library program that draws one day's world news as a
 // single 1024x1024 newspaper page: 44 audited stories, 14 regions, 14 drawn
 // scenes, a dot-matrix world map, a UTC timeline and a date check.
 // No dependencies, no network, no system fonts. Deterministic output.
+//
+// Restructured re-author: page geometry and the grain search live in one
+// CONFIG block; repeated drawing patterns (radial bursts, standing figures,
+// star fields) are named helpers instead of inline loops; the palette is a
+// single table destructured into the names the scenes already use.
 
 import { deflateSync } from "node:zlib";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+
+// ---------------------------------------------------------------- CONFIG
+// Page geometry, grain search, and output name. Everything the layout and
+// the finish pass read lives here so a re-grade touches one block.
+const SS = 2; // supersample factor
+const W = 1024;
+const H = 1024;
+const RW = W * SS;
+const RH = H * SS;
+const OUTPUT_FILE = "entry.png";
+// (amp, density) pairs tried in order; the first encode inside the
+// 150-500 KB winners' band wins, else the largest under the 950 KB cap.
+const GRAIN_TRIES: [number, number][] = [
+  [3, 0.35], [3, 0.25], [2, 0.4], [4, 0.18], [2, 0.25],
+  [1, 0.5], [3, 0.12], [2, 0.12], [1, 0.25], [0, 0],
+];
 
 // ---------------------------------------------------------------- PNG codec
 const CRC_TABLE: number[] = (() => {
@@ -65,24 +87,24 @@ function encodePng(w: number, h: number, rgb: Uint8Array): Buffer {
 }
 
 // ------------------------------------------------------------- framebuffer
-const SS = 2; // supersample factor
-const W = 1024;
-const H = 1024;
-const RW = W * SS;
-const RH = H * SS;
 const fb = new Uint8Array(RW * RH * 3);
 
 type RGB = [number, number, number];
-const PAPER: RGB = [243, 236, 217];
-const INK: RGB = [26, 25, 22];
-const RED: RGB = [172, 32, 24];
-const BLUE: RGB = [29, 74, 128];
-const GREY: RGB = [92, 89, 80];
-const LGREY: RGB = [196, 188, 166];
-const WHITE: RGB = [252, 250, 244];
-const GOLD: RGB = [198, 148, 32];
-const GREEN: RGB = [38, 110, 62];
-const SUBINK: RGB = [66, 63, 56]; // darker than GREY for small-type contrast
+// One palette table; the destructured names below are what every scene uses.
+const PALETTE: Record<string, RGB> = {
+  PAPER: [243, 236, 217],
+  INK: [26, 25, 22],
+  RED: [172, 32, 24],
+  BLUE: [29, 74, 128],
+  GREY: [92, 89, 80],
+  LGREY: [196, 188, 166],
+  WHITE: [252, 250, 244],
+  GOLD: [198, 148, 32],
+  GREEN: [38, 110, 62],
+  SUBINK: [66, 63, 56], // darker than GREY for small-type contrast
+  SKIN: [226, 196, 168],
+};
+const { PAPER, INK, RED, BLUE, GREY, LGREY, WHITE, GOLD, GREEN, SUBINK, SKIN } = PALETTE;
 
 let clipX0 = 0, clipY0 = 0, clipX1 = RW, clipY1 = RH;
 function setClip(x: number, y: number, w: number, h: number): void {
@@ -152,6 +174,30 @@ function grad(x: number, y: number, w: number, h: number, top: RGB, bot: RGB): v
         Math.round(top[2] + (bot[2] - top[2]) * g),
       ]);
     }
+  }
+}
+
+// ------------------------------------------- repeated drawing patterns
+// Radial burst of straight rays from one point: explosions, fireworks,
+// intercept flashes, suns. rays spokes, rx/ry the horizontal/vertical reach.
+function burst(cx: number, cy: number, rays: number, rx: number, ry: number, c: RGB): void {
+  for (let a = 0; a < rays; a++) {
+    const rad = (a * 2 * Math.PI) / rays;
+    line(cx, cy, cx + Math.round(rx * Math.cos(rad)), cy + Math.round(ry * Math.sin(rad)), c, 1);
+  }
+}
+// One standing figure: round head, rectangular torso, feet at (x, y).
+function person(x: number, y: number, shirt: RGB): void {
+  disc(x, y - 8, 3, SKIN);
+  rect(x - 4, y - 5, 9, 6, shirt);
+}
+// Deterministic star field: n single pixels scattered by a fixed stride
+// across the top half of the rect, so the same seed always draws the same sky.
+function starField(x: number, y: number, w: number, h: number, n: number, stepX: number, stepY: number, c: RGB): void {
+  const half = Math.floor(h * 0.5);
+  for (let i = 0; i < n; i++) {
+    const sx = x + ((i * stepX) % w), sy = y + ((i * stepY) % half);
+    rect(sx, sy, 1, 1, c);
   }
 }
 
@@ -293,10 +339,7 @@ const sceneKyiv: SceneFn = (x, y, w, h) => {
   disc(x + Math.floor(w * 0.30), y + Math.floor(h * 0.52), 3, [255, 240, 190]);
   // burst + smoke above the rooftops
   const bx = mx + Math.floor(mw * 0.4), by = my - 4;
-  for (let a = 0; a < 12; a++) {
-    const rad = (a * Math.PI) / 6;
-    line(bx, by, bx + Math.round(9 * Math.cos(rad)), by + Math.round(6 * Math.sin(rad)), [255, 170, 60], 1);
-  }
+  burst(bx, by, 12, 9, 6, [255, 170, 60]);
   disc(bx - 6, by - 8, 4, [96, 92, 96]); disc(bx + 2, by - 11, 5, [110, 106, 110]); disc(bx + 9, by - 7, 3, [88, 84, 88]);
   // searchlight beams sweeping from the ground
   line(x + Math.floor(w * 0.1), y + h - 14, x + Math.floor(w * 0.34), y + 4, [200, 210, 235], 1);
@@ -379,7 +422,7 @@ const sceneMarkets: SceneFn = (x, y, w, h) => {
 
 const sceneRiyadh: SceneFn = (x, y, w, h) => {
   grad(x, y, w, h, [16, 20, 44], [58, 54, 84]);
-  for (let i = 0; i < 22; i++) { const sx = x + ((i * 37) % w), sy = y + ((i * 23) % Math.floor(h * 0.5)); rect(sx, sy, 1, 1, [230, 230, 210]); }
+  starField(x, y, w, h, 22, 37, 23, [230, 230, 210]);
   skyline(x + 2, y + h - 10, w - 4, 21, [12, 14, 26], Math.floor(h * 0.4));
   // incoming missile from top-left, dotted trail
   for (let i = 0; i <= 12; i++) rect(x + 6 + i * 4, y + 4 + i * 2, 2, 2, i % 2 ? [255, 150, 90] : [255, 210, 140]);
@@ -394,10 +437,7 @@ const sceneRiyadh: SceneFn = (x, y, w, h) => {
   }
   // intercept burst
   const bx = x + Math.floor(w * 0.38), by = y + Math.floor(h * 0.3);
-  for (let a = 0; a < 10; a++) {
-    const rad = (a * Math.PI) / 5;
-    line(bx, by, bx + Math.round(11 * Math.cos(rad)), by + Math.round(11 * Math.sin(rad)), [255, 236, 170], 1);
-  }
+  burst(bx, by, 10, 11, 11, [255, 236, 170]);
   disc(bx, by, 3, [255, 250, 220]);
   rect(x, y + h - 10, w, 10, [10, 11, 20]);
 };
@@ -444,13 +484,12 @@ const sceneLebanon: SceneFn = (x, y, w, h) => {
   // crowd with yellow flags
   for (let i = 0; i < 7; i++) {
     const fx = x + 8 + i * Math.floor((w - 16) / 6);
-    disc(fx, by - 8, 3, [226, 196, 168]);
-    rect(fx - 4, by - 5, 9, 6, i % 2 ? [60, 60, 60] : [120, 40, 40]);
+    person(fx, by, i % 2 ? [60, 60, 60] : [120, 40, 40]);
     if (i % 2 === 0) { vline(fx + 5, by - 22, 14, [190, 190, 180], 1); rect(fx + 6, by - 22, 11, 7, [240, 210, 40]); }
   }
   // firework burst top right
   const wx = x + w - 18, wy = y + 14;
-  for (let a = 0; a < 8; a++) { const rad = (a * Math.PI) / 4; line(wx, wy, wx + Math.round(9 * Math.cos(rad)), wy + Math.round(9 * Math.sin(rad)), [255, 220, 120], 1); }
+  burst(wx, wy, 8, 9, 9, [255, 220, 120]);
   rect(x, y + h - 6, w, 6, [24, 22, 32]);
 };
 
@@ -550,8 +589,7 @@ const sceneItaly: SceneFn = (x, y, w, h) => {
   const by = y + h - 16;
   for (let i = 0; i < 3; i++) {
     const fx = x + Math.floor(w * 0.3) + i * 14;
-    disc(fx, by - 8, 3, [226, 196, 168]);
-    rect(fx - 4, by - 5, 9, 6, [120, 40, 40]);
+    person(fx, by, [120, 40, 40]);
     vline(fx + 5, by - 14, 10, [190, 190, 180], 1);
   }
   rect(x + Math.floor(w * 0.2), by - 16, Math.floor(w * 0.6), 8, [240, 240, 236]);
@@ -583,7 +621,7 @@ const sceneEthiopia: SceneFn = (x, y, w, h) => {
   // rising sun over the highlands, left
   const sx = x + 16, sy = y + 16;
   disc(sx, sy, 6, [250, 200, 60]);
-  for (let a = 0; a < 8; a++) { const rad = (a * Math.PI) / 4; line(sx, sy, sx + Math.round(10 * Math.cos(rad)), sy + Math.round(10 * Math.sin(rad)), [250, 200, 60], 1); }
+  burst(sx, sy, 8, 10, 10, [250, 200, 60]);
   tri(x + 8, base, x + 30, base, x + 19, base - 12, [120, 140, 90]);
   tri(x + 24, base, x + 48, base, x + 36, base - 16, [100, 120, 80]);
   rect(x, y + h - 6, w, 6, [206, 164, 92]);
@@ -616,7 +654,7 @@ const sceneCrossing: SceneFn = (x, y, w, h) => {
 
 const sceneFalcon: SceneFn = (x, y, w, h) => {
   grad(x, y, w, h, [16, 22, 44], [70, 84, 116]);
-  for (let i = 0; i < 24; i++) { const sx = x + ((i * 53) % w), sy = y + ((i * 29) % Math.floor(h * 0.5)); rect(sx, sy, 1, 1, [200, 205, 225]); }
+  starField(x, y, w, h, 24, 53, 29, [200, 205, 225]);
   // launch tower, left
   const tx = x + Math.floor(w * 0.2);
   vline(tx, y + Math.floor(h * 0.2), Math.floor(h * 0.6), [90, 94, 100], 3);
@@ -636,7 +674,7 @@ const sceneFalcon: SceneFn = (x, y, w, h) => {
   disc(rx + 6, ry + Math.floor(h * 0.52) + 12, 3, [180, 180, 188]);
   // the CHORUS payload fairing star, top right
   const sx = x + w - 20, sy = y + 14;
-  for (let a = 0; a < 8; a++) { const rad = (a * Math.PI) / 4; line(sx, sy, sx + Math.round(9 * Math.cos(rad)), sy + Math.round(9 * Math.sin(rad)), [255, 220, 120], 1); }
+  burst(sx, sy, 8, 9, 9, [255, 220, 120]);
   rect(x, y + h - 6, w, 6, [12, 16, 30]);
 };
 
@@ -975,11 +1013,7 @@ function main(): void {
   let best: Buffer | null = null; // first encode inside the 150-500 KB band
   let under: Buffer | null = null; // largest encode under the 950 KB cap
   let smallest: Buffer | null = null;
-  const tries: [number, number][] = [
-    [3, 0.35], [3, 0.25], [2, 0.4], [4, 0.18], [2, 0.25],
-    [1, 0.5], [3, 0.12], [2, 0.12], [1, 0.25], [0, 0],
-  ];
-  for (const [amp, density] of tries) {
+  for (const [amp, density] of GRAIN_TRIES) {
     const png = finish(amp, density);
     if (process.env.NI_DEBUG) console.log(`amp ${amp} density ${density}: ${png.length} bytes`);
     if (smallest === null || png.length < smallest.length) smallest = png;
@@ -989,8 +1023,13 @@ function main(): void {
   best = best ?? under ?? smallest;
   const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? ".";
   mkdirSync(outDir, { recursive: true });
-  const path = join(outDir, "entry.png");
+  const path = join(outDir, OUTPUT_FILE);
   writeFileSync(path, best as Buffer);
+  // Read-back guard: the run is only a success if the file on disk is the
+  // PNG we just encoded (a silent short write must fail loudly, not ship).
+  const written = readFileSync(path);
+  if (written.length !== (best as Buffer).length || !written.equals(best as Buffer))
+    throw new Error(`read-back mismatch on ${path}: disk ${written.length} bytes`);
   console.log(`wrote ${path} (${(best as Buffer).length} bytes, ${totalStories} stories, ${regionCount} regions, ${sceneCount} scenes)`);
 }
 

@@ -35,7 +35,7 @@ Reuters, AP, AFP, WSJ, DW, Al Jazeera, Anadolu, Xinhua, Nikkei Asia, Japan Times
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-Two runs write byte-identical `entry.png` (1024x1024, 427,576 bytes).
+Two runs write byte-identical `entry.png` (1024x1024, 427,664 bytes).
 
 ---
 
