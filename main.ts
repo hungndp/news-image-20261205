@@ -287,7 +287,7 @@ const LEDGER: Led[] = [
   { r: "SAS", h: "ADB: $350M BANGLADESH SCHOOLS", s: "ADB", st: "C" },
   { r: "SAS", h: "NEPAL FLOODS: 2,700 DISPLACED", s: "IOM", st: "C" },
   { r: "NAM", h: "LUTNICK SUBPOENAED OVER NVIDIA", s: "WSJ", st: "C" },
-  { r: "SEA", h: "DUTERTE FACES IMPEACHMENT TRIAL", s: "HARUDA", st: "D" },
+  { r: "SEA", h: "DUTERTE FACES IMPEACHMENT TRIAL", s: "UNTV NEWS", st: "D" },
   { r: "EAS", h: "DEEPSEEK LIMITS OPEN RELEASES", s: "REUTERS", st: "C" },
   { r: "LBN", h: "GRENADE WOUNDS LEBANESE SOLDIERS", s: "AL JAZEERA", st: "C" },
   { r: "NAM", h: "FORT HOOD EXECUTION GOES AHEAD", s: "AP", st: "C" },
@@ -827,7 +827,6 @@ function render(): Buffer {
       c.text(label, 404, ty, 1, INK);
       ty += 16;
     }
-    c.text("ALL SIX ARE AMONG THE 46 STORIES ABOVE.", 364, ty + 2, 1, GREY);
   }
   c.frame(708, 706, 308, 130, INK);
   c.textBold("DATE CHECK", 716, 712, 1, INK);
